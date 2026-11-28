@@ -53,3 +53,13 @@ test('derives the Edge TTS Sec-MS-GEC token', () => {
   )
   assert.match(generateSecMsGec(), /^[0-9A-F]{16}-[0-9A-F]{64}$/)
 })
+
+test('upgrades provider media URLs to https for browser playback', async () => {
+  const { secureMediaUrl } = await import('../src/utils/tts/http.js')
+  assert.equal(
+    secureMediaUrl('http://dashscope-result-bj.oss-cn-beijing.aliyuncs.com/prod/a.mp3'),
+    'https://dashscope-result-bj.oss-cn-beijing.aliyuncs.com/prod/a.mp3'
+  )
+  assert.equal(secureMediaUrl('https://example.com/a.mp3'), 'https://example.com/a.mp3')
+  assert.equal(secureMediaUrl(''), '')
+})

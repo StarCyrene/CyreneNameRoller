@@ -64,15 +64,22 @@
               <span class="setting-label">DashScope API Key</span>
               <span class="setting-desc">{{ lang === 'en' ? 'Kept in local settings only, never uploaded.' : '只保存在本机设置里，不会上传。' }}</span>
             </div>
-            <FluentInput
-              :model-value="drafts.qwenKey"
-              type="password"
-              class="tts-secret-input"
-              placeholder="sk-..."
-              @update:model-value="drafts.qwenKey = $event"
-              @enter="commitKey('qwen')"
-              @blur="commitKey('qwen')"
-            />
+            <div v-if="settings.ttsQwenApiKey && editingKey !== 'qwen'" class="ttsKeyStatus">
+              <span class="ttsKeyFilled">{{ lang === 'en' ? 'Key saved' : '已填写密钥' }}</span>
+              <FluentButton variant="subtle" size="sm" @click="startKeyEdit('qwen')">{{ lang === 'en' ? 'Change' : '更改' }}</FluentButton>
+              <FluentButton variant="subtle" size="sm" @click="removeKey('qwen')">{{ lang === 'en' ? 'Delete' : '删除' }}</FluentButton>
+            </div>
+            <div v-else class="ttsKeyEdit">
+              <FluentInput
+                :model-value="drafts.qwenKey"
+                class="tts-secret-input"
+                placeholder="sk-..."
+                @update:model-value="drafts.qwenKey = $event"
+                @enter="commitKey('qwen')"
+              />
+              <FluentButton variant="primary" size="sm" @click="commitKey('qwen')">{{ lang === 'en' ? 'Save' : '保存' }}</FluentButton>
+              <FluentButton v-if="editingKey === 'qwen'" variant="subtle" size="sm" @click="cancelKeyEdit('qwen')">{{ lang === 'en' ? 'Cancel' : '取消' }}</FluentButton>
+            </div>
           </div>
           <div class="setting-row">
             <span class="setting-label">{{ lang === 'en' ? 'Model' : '模型' }}</span>
@@ -105,15 +112,22 @@
               <span class="setting-label">DashScope API Key</span>
               <span class="setting-desc">{{ lang === 'en' ? 'Kept in local settings only, never uploaded.' : '只保存在本机设置里，不会上传。' }}</span>
             </div>
-            <FluentInput
-              :model-value="drafts.cosyKey"
-              type="password"
-              class="tts-secret-input"
-              placeholder="sk-..."
-              @update:model-value="drafts.cosyKey = $event"
-              @enter="commitKey('cosy')"
-              @blur="commitKey('cosy')"
-            />
+            <div v-if="settings.ttsCosyApiKey && editingKey !== 'cosy'" class="ttsKeyStatus">
+              <span class="ttsKeyFilled">{{ lang === 'en' ? 'Key saved' : '已填写密钥' }}</span>
+              <FluentButton variant="subtle" size="sm" @click="startKeyEdit('cosy')">{{ lang === 'en' ? 'Change' : '更改' }}</FluentButton>
+              <FluentButton variant="subtle" size="sm" @click="removeKey('cosy')">{{ lang === 'en' ? 'Delete' : '删除' }}</FluentButton>
+            </div>
+            <div v-else class="ttsKeyEdit">
+              <FluentInput
+                :model-value="drafts.cosyKey"
+                class="tts-secret-input"
+                placeholder="sk-..."
+                @update:model-value="drafts.cosyKey = $event"
+                @enter="commitKey('cosy')"
+              />
+              <FluentButton variant="primary" size="sm" @click="commitKey('cosy')">{{ lang === 'en' ? 'Save' : '保存' }}</FluentButton>
+              <FluentButton v-if="editingKey === 'cosy'" variant="subtle" size="sm" @click="cancelKeyEdit('cosy')">{{ lang === 'en' ? 'Cancel' : '取消' }}</FluentButton>
+            </div>
           </div>
           <div class="setting-row">
             <span class="setting-label">{{ lang === 'en' ? 'Model' : '模型' }}</span>
@@ -161,15 +175,22 @@
               <span class="setting-label">MiMo API Key</span>
               <span class="setting-desc">{{ lang === 'en' ? 'Kept in local settings only, never uploaded.' : '只保存在本机设置里，不会上传。' }}</span>
             </div>
-            <FluentInput
-              :model-value="drafts.mimoKey"
-              type="password"
-              class="tts-secret-input"
-              placeholder="sk-..."
-              @update:model-value="drafts.mimoKey = $event"
-              @enter="commitKey('mimo')"
-              @blur="commitKey('mimo')"
-            />
+            <div v-if="settings.ttsMimoApiKey && editingKey !== 'mimo'" class="ttsKeyStatus">
+              <span class="ttsKeyFilled">{{ lang === 'en' ? 'Key saved' : '已填写密钥' }}</span>
+              <FluentButton variant="subtle" size="sm" @click="startKeyEdit('mimo')">{{ lang === 'en' ? 'Change' : '更改' }}</FluentButton>
+              <FluentButton variant="subtle" size="sm" @click="removeKey('mimo')">{{ lang === 'en' ? 'Delete' : '删除' }}</FluentButton>
+            </div>
+            <div v-else class="ttsKeyEdit">
+              <FluentInput
+                :model-value="drafts.mimoKey"
+                class="tts-secret-input"
+                placeholder="sk-..."
+                @update:model-value="drafts.mimoKey = $event"
+                @enter="commitKey('mimo')"
+              />
+              <FluentButton variant="primary" size="sm" @click="commitKey('mimo')">{{ lang === 'en' ? 'Save' : '保存' }}</FluentButton>
+              <FluentButton v-if="editingKey === 'mimo'" variant="subtle" size="sm" @click="cancelKeyEdit('mimo')">{{ lang === 'en' ? 'Cancel' : '取消' }}</FluentButton>
+            </div>
           </div>
           <div class="setting-row">
             <span class="setting-label">{{ lang === 'en' ? 'Voice mode' : '音色模式' }}</span>
@@ -216,15 +237,22 @@
               <span class="setting-label">API Key</span>
               <span class="setting-desc">{{ lang === 'en' ? 'Kept in local settings only, never uploaded.' : '只保存在本机设置里，不会上传。' }}</span>
             </div>
-            <FluentInput
-              :model-value="drafts.openaiKey"
-              type="password"
-              class="tts-secret-input"
-              placeholder="sk-..."
-              @update:model-value="drafts.openaiKey = $event"
-              @enter="commitKey('openai')"
-              @blur="commitKey('openai')"
-            />
+            <div v-if="settings.ttsOpenaiApiKey && editingKey !== 'openai'" class="ttsKeyStatus">
+              <span class="ttsKeyFilled">{{ lang === 'en' ? 'Key saved' : '已填写密钥' }}</span>
+              <FluentButton variant="subtle" size="sm" @click="startKeyEdit('openai')">{{ lang === 'en' ? 'Change' : '更改' }}</FluentButton>
+              <FluentButton variant="subtle" size="sm" @click="removeKey('openai')">{{ lang === 'en' ? 'Delete' : '删除' }}</FluentButton>
+            </div>
+            <div v-else class="ttsKeyEdit">
+              <FluentInput
+                :model-value="drafts.openaiKey"
+                class="tts-secret-input"
+                placeholder="sk-..."
+                @update:model-value="drafts.openaiKey = $event"
+                @enter="commitKey('openai')"
+              />
+              <FluentButton variant="primary" size="sm" @click="commitKey('openai')">{{ lang === 'en' ? 'Save' : '保存' }}</FluentButton>
+              <FluentButton v-if="editingKey === 'openai'" variant="subtle" size="sm" @click="cancelKeyEdit('openai')">{{ lang === 'en' ? 'Cancel' : '取消' }}</FluentButton>
+            </div>
           </div>
           <div class="setting-row">
             <div class="setting-label-group">
@@ -374,18 +402,47 @@ const mimoModeOptions = computed(() => [
 const cosyNeedsCustomVoice = computed(() => String(settings.value.ttsCosyModel || '').startsWith('cosyvoice-v3.5'))
 
 const drafts = reactive({
-  qwenKey: settings.value.ttsQwenApiKey || '',
+  // 密钥草稿始终从空开始：更改密钥时不回填原值，避免把已保存的密钥暴露在输入框里。
+  qwenKey: '',
   qwenVoice: settings.value.ttsQwenCustomVoice || '',
-  cosyKey: settings.value.ttsCosyApiKey || '',
+  cosyKey: '',
   cosyVoice: settings.value.ttsCosyCustomVoice || '',
   cosyBase: settings.value.ttsCosyBaseUrl || '',
-  mimoKey: settings.value.ttsMimoApiKey || '',
+  mimoKey: '',
   mimoStyle: settings.value.ttsMimoStyle || '',
-  openaiKey: settings.value.ttsOpenaiApiKey || '',
+  openaiKey: '',
   openaiBase: settings.value.ttsOpenaiBaseUrl || '',
   openaiInstructions: settings.value.ttsOpenaiInstructions || '',
   template: settings.value.ttsTemplate || ''
 })
+const editingKey = ref('')
+const keyDrafts = { qwen: 'qwenKey', cosy: 'cosyKey', mimo: 'mimoKey', openai: 'openaiKey' }
+const keySettings = {
+  qwen: 'ttsQwenApiKey',
+  cosy: 'ttsCosyApiKey',
+  mimo: 'ttsMimoApiKey',
+  openai: 'ttsOpenaiApiKey'
+}
+
+function startKeyEdit(name) {
+  if (!keyDrafts[name]) return
+  editingKey.value = name
+  drafts[keyDrafts[name]] = ''
+}
+
+function removeKey(name) {
+  if (!keySettings[name]) return
+  settingsStore.update(keySettings[name], '')
+  drafts[keyDrafts[name]] = ''
+  editingKey.value = ''
+  ttsService.clearCache()
+}
+
+function cancelKeyEdit(name) {
+  if (!keyDrafts[name]) return
+  drafts[keyDrafts[name]] = ''
+  editingKey.value = ''
+}
 const sampleName = ref('')
 watch(() => settings.value.ttsProvider, () => { ttsService.stop() })
 
@@ -408,8 +465,16 @@ function commitKey(name) {
   if (!entry) return
   const [draftKey, settingKey] = entry
   const value = String(drafts[draftKey] ?? '').trim()
+  const isKey = Object.prototype.hasOwnProperty.call(keyDrafts, name)
+  if (isKey && !value) {
+    // 更改密钥时留空 = 取消，绝不能把已保存的密钥清掉。
+    drafts[draftKey] = ''
+    if (editingKey.value === name) editingKey.value = ''
+    return
+  }
   drafts[draftKey] = value
   if (settings.value[settingKey] !== value) settingsStore.update(settingKey, value)
+  if (isKey) editingKey.value = ''
   ttsService.clearCache()
 }
 
@@ -454,7 +519,9 @@ async function loadSampleMeta() {
 loadSampleMeta()
 
 async function pickSample() {
-  if (!isTauri()) {
+  // Android WebView 自带文件选择器；原生 plugin_select_file 目前只适用于桌面，
+  // 手机上直接走 <input type="file">，音色克隆样本也能选。
+  if (!isTauri() || /Android/i.test(navigator.userAgent)) {
     fileInput.value?.click()
     return
   }
@@ -525,6 +592,9 @@ async function clearSample() {
 .provider-note-text span { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
 .tts-hint { margin: 2px 0 6px; font-size: 12px; color: var(--text-muted); line-height: 1.55; }
 .tts-secret-input { width: 260px; }
+.ttsKeyEdit { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px; }
+.ttsKeyStatus { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 4px; }
+.ttsKeyFilled { font-size: 13px; color: var(--text-secondary); }
 .tts-text-input { width: 260px; }
 .slider-row { display: flex; align-items: center; gap: 10px; width: 260px; }
 .tts-slider { flex: 1; min-width: 0; }

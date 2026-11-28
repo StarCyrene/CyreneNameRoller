@@ -1,4 +1,4 @@
-import { isTauri, tauriAPI } from '../tauriAPI'
+import { isTauri, tauriAPI } from '../tauriAPI.js'
 
 /**
  * 统一的 TTS 网络请求出口。
@@ -59,16 +59,24 @@ export function pickAudioMime(contentType, fallback = 'audio/mpeg') {
   return fallback
 }
 
+/** 把服务返回的 http 媒体地址升到 https；HTTPS 页面不能取 http 资源。 */
+export function secureMediaUrl(url) {
+  return String(url || '').replace(/^http:\/\//i, 'https://')
+}
+
 /** 下载远端音频并交回 Blob。 */
 export async function fetchAudioBlob(url, headers = {}, timeoutMs = 30000) {
-  const result = await ttsRequest({ url, headers, timeoutMs })
+  // DashScope 的 OSS 签名地址经常是 http://，HTTPS 页面直接取会被混合内容拦截，
+  // 浏览器只会报 "Failed to fetch"。统一升到 https 再取。
+  const secureUrl = secureMediaUrl(url)
+  const result = await ttsRequest({ url: secureUrl, headers, timeoutMs })
   if (!result?.ok) {
     throw new Error(`音频下载失败（HTTP ${result?.status ?? '未知'}）`)
   }
   if (result.base64) return new Blob([base64ToBytes(result.base64)], { type: pickAudioMime(result.contentType) })
   if (result.text) {
     // 有些服务把 wav 直接当 text 返回，这里兜底一次二进制重取
-    const retry = await ttsRequest({ url, headers, method: 'GET', timeoutMs })
+    const retry = await ttsRequest({ url: secureUrl, headers, method: 'GET', timeoutMs })
     if (retry?.base64) return new Blob([base64ToBytes(retry.base64)], { type: pickAudioMime(retry.contentType) })
   }
   throw new Error('音频内容为空')
