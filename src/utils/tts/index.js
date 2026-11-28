@@ -11,5 +11,7 @@ export {
   QWEN_MODELS,
   COSY_VOICES,
   COSY_MODELS,
-  MIMO_VOICES
+  MIMO_VOICES,
+  OPENAI_VOICES,
+  OPENAI_MODELS
 } from './catalog'

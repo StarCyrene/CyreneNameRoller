@@ -40,6 +40,10 @@ class TtsService {
       settings.ttsMimoMode,
       settings.ttsMimoVoice,
       settings.ttsMimoStyle,
+      settings.ttsOpenaiBaseUrl,
+      settings.ttsOpenaiModel,
+      settings.ttsOpenaiVoice,
+      settings.ttsOpenaiInstructions,
       text
     ].join('|')
   }

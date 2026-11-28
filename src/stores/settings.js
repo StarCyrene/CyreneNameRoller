@@ -91,7 +91,12 @@ const DEFAULT_SETTINGS = {
   ttsMimoApiKey: '',
   ttsMimoMode: 'preset',
   ttsMimoVoice: 'mimo_default',
-  ttsMimoStyle: ''
+  ttsMimoStyle: '',
+  ttsOpenaiBaseUrl: 'https://api.openai.com/v1',
+  ttsOpenaiApiKey: '',
+  ttsOpenaiModel: 'gpt-4o-mini-tts',
+  ttsOpenaiVoice: 'alloy',
+  ttsOpenaiInstructions: ''
 }
 
 export const useSettingsStore = defineStore('settings', () => {

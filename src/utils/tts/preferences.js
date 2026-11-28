@@ -31,8 +31,13 @@ export function normalizeTtsSettings(saved = {}) {
     ttsCosyCustomVoice: text(saved.ttsCosyCustomVoice, ''),
     ttsCosyBaseUrl: text(saved.ttsCosyBaseUrl, 'https://dashscope.aliyuncs.com') || 'https://dashscope.aliyuncs.com',
     ttsMimoApiKey: text(saved.ttsMimoApiKey, ''),
-    ttsMimoMode: saved.ttsMimoMode === 'clone' ? 'clone' : 'preset',
+    ttsMimoMode: ['preset', 'clone', 'design'].includes(saved.ttsMimoMode) ? saved.ttsMimoMode : 'preset',
     ttsMimoVoice: text(saved.ttsMimoVoice, 'mimo_default') || 'mimo_default',
-    ttsMimoStyle: text(saved.ttsMimoStyle, '')
+    ttsMimoStyle: text(saved.ttsMimoStyle, ''),
+    ttsOpenaiBaseUrl: text(saved.ttsOpenaiBaseUrl, 'https://api.openai.com/v1') || 'https://api.openai.com/v1',
+    ttsOpenaiApiKey: text(saved.ttsOpenaiApiKey, ''),
+    ttsOpenaiModel: text(saved.ttsOpenaiModel, 'gpt-4o-mini-tts') || 'gpt-4o-mini-tts',
+    ttsOpenaiVoice: text(saved.ttsOpenaiVoice, 'alloy') || 'alloy',
+    ttsOpenaiInstructions: text(saved.ttsOpenaiInstructions, '')
   }
 }

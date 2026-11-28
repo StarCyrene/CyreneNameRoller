@@ -1,6 +1,6 @@
 /** 各语音服务的元数据：界面选项、默认参数、文档入口都集中在这里。 */
 
-export const TTS_PROVIDER_IDS = ['edge', 'mimo', 'cosyvoice', 'qwen']
+export const TTS_PROVIDER_IDS = ['edge', 'mimo', 'cosyvoice', 'qwen', 'openai']
 
 export const TTS_PROVIDERS = [
   {
@@ -30,6 +30,13 @@ export const TTS_PROVIDERS = [
     badge: '百炼',
     description: { zh: '通义千问 Qwen-TTS，多语种与方言音色。', en: 'Qwen-TTS from Alibaba Cloud Model Studio.' },
     doc: 'https://help.aliyun.com/zh/model-studio/qwen-tts-api'
+  },
+  {
+    id: 'openai',
+    name: 'OpenAI 兼容',
+    badge: '通用',
+    description: { zh: 'OpenAI /audio/speech 协议，也可接硅基流动、Groq 等兼容服务。', en: 'OpenAI /audio/speech protocol; also works with compatible providers.' },
+    doc: 'https://platform.openai.com/docs/guides/text-to-speech'
   }
 ]
 
@@ -51,20 +58,42 @@ export const QWEN_VOICES = [
   { value: 'Serena', label: 'Serena · 苏瑶（女声）' },
   { value: 'Ethan', label: 'Ethan · 晨煦（男声）' },
   { value: 'Chelsie', label: 'Chelsie · 千雪（女声）' },
+  { value: 'Momo', label: 'Momo · 茉茉（女声）' },
+  { value: 'Vivian', label: 'Vivian · 薇薇（女声）' },
+  { value: 'Moon', label: 'Moon · 月白（男声）' },
+  { value: 'Maia', label: 'Maia · 玛雅（女声）' },
+  { value: 'Kai', label: 'Kai · 凯（男声）' },
+  { value: 'Nofish', label: 'Nofish · 不吃鱼（男声）' },
+  { value: 'Bella', label: 'Bella · 贝拉（女声）' },
+  { value: 'Jennifer', label: 'Jennifer · 詹妮弗（英文女声）' },
+  { value: 'Ryan', label: 'Ryan · 瑞恩（英文男声）' },
+  { value: 'Katerina', label: 'Katerina · 卡捷琳娜（女声）' },
+  { value: 'Aiden', label: 'Aiden · 艾登（英文男声）' },
+  { value: 'Eldric Sage', label: 'Eldric Sage · 睿智长者（男声）' },
+  { value: 'Mia', label: 'Mia · 米娅（女声）' },
+  { value: 'Mochi', label: 'Mochi · 麻薯（男声）' },
+  { value: 'Bellona', label: 'Bellona · 贝罗娜（女声）' },
   { value: 'Dylan', label: 'Dylan · 晓东（北京话）' },
   { value: 'Jada', label: 'Jada · 阿珍（上海话）' },
   { value: 'Sunny', label: 'Sunny · 晴儿（四川话）' }
 ]
 
 export const QWEN_MODELS = [
-  { value: 'qwen3-tts-flash', label: 'qwen3-tts-flash' },
+  { value: 'qwen3-tts-flash', label: 'qwen3-tts-flash（推荐 · 支持克隆）' },
+  { value: 'qwen-audio-3.1-tts-plus', label: 'qwen-audio-3.1-tts-plus（高质量 · 支持克隆）' },
+  { value: 'qwen-audio-3.1-tts-flash', label: 'qwen-audio-3.1-tts-flash（低延迟 · 支持克隆）' },
+  { value: 'qwen-audio-3.0-tts-plus', label: 'qwen-audio-3.0-tts-plus（高质量）' },
+  { value: 'qwen-audio-3.0-tts-flash', label: 'qwen-audio-3.0-tts-flash（低延迟）' },
   { value: 'qwen-tts', label: 'qwen-tts（旧版）' }
 ]
 
 export const COSY_MODELS = [
-  { value: 'cosyvoice-v2', label: 'cosyvoice-v2' },
+  { value: 'cosyvoice-v3.5-plus', label: 'cosyvoice-v3.5-plus（需自建音色）' },
+  { value: 'cosyvoice-v3.5-flash', label: 'cosyvoice-v3.5-flash（需自建音色）' },
+  { value: 'cosyvoice-v3-plus', label: 'cosyvoice-v3-plus' },
   { value: 'cosyvoice-v3-flash', label: 'cosyvoice-v3-flash' },
-  { value: 'cosyvoice-v3-plus', label: 'cosyvoice-v3-plus' }
+  { value: 'cosyvoice-v2', label: 'cosyvoice-v2' },
+  { value: 'cosyvoice-v1', label: 'cosyvoice-v1（旧版）' }
 ]
 
 export const COSY_VOICES = [
@@ -90,6 +119,26 @@ export const MIMO_VOICES = [
   { value: 'Dean', label: 'Dean · 英文男声' }
 ]
 
+export const OPENAI_MODELS = [
+  { value: 'gpt-4o-mini-tts', label: 'gpt-4o-mini-tts（推荐）' },
+  { value: 'tts-1', label: 'tts-1（低延迟）' },
+  { value: 'tts-1-hd', label: 'tts-1-hd（高质量）' }
+]
+
+export const OPENAI_VOICES = [
+  { value: 'alloy', label: 'alloy · 中性' },
+  { value: 'echo', label: 'echo · 男声' },
+  { value: 'fable', label: 'fable · 叙事' },
+  { value: 'onyx', label: 'onyx · 低沉男声' },
+  { value: 'nova', label: 'nova · 女声' },
+  { value: 'shimmer', label: 'shimmer · 柔和女声' },
+  { value: 'coral', label: 'coral · 明亮女声' },
+  { value: 'sage', label: 'sage · 沉稳女声' },
+  { value: 'verse', label: 'verse · 播报' },
+  { value: 'ash', label: 'ash · 温和男声' },
+  { value: 'ballad', label: 'ballad · 叙事男声' }
+]
+
 export const DEFAULT_TTS_TEMPLATE = '请 {names}'
 
 export function providerMeta(id) {
@@ -100,6 +149,7 @@ export function voiceOptions(providerId) {
   if (providerId === 'mimo') return MIMO_VOICES
   if (providerId === 'cosyvoice') return COSY_VOICES
   if (providerId === 'qwen') return QWEN_VOICES
+  if (providerId === 'openai') return OPENAI_VOICES
   return EDGE_VOICES
 }
 

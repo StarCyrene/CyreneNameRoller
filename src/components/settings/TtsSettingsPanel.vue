@@ -84,8 +84,8 @@
           </div>
           <div class="setting-row">
             <div class="setting-label-group">
-              <span class="setting-label">{{ lang === 'en' ? 'Custom voice id' : '自定义音色' }}</span>
-              <span class="setting-desc">{{ lang === 'en' ? 'Filled in, it overrides the list above.' : '填写后优先使用这里的音色名。' }}</span>
+              <span class="setting-label">{{ lang === 'en' ? 'Cloned / custom voice' : '克隆音色 / 自定义音色' }}</span>
+              <span class="setting-desc">{{ lang === 'en' ? 'Qwen3-TTS and Qwen-Audio 3.1 support cloning; paste the cloned voice id here to override.' : 'Qwen3-TTS 与 Qwen-Audio 3.1 支持声音复刻，把克隆得到的 voice id 填在这里即可优先使用。' }}</span>
             </div>
             <FluentInput
               :model-value="drafts.qwenVoice"
@@ -119,6 +119,7 @@
             <span class="setting-label">{{ lang === 'en' ? 'Model' : '模型' }}</span>
             <FluentSelect :model-value="settings.ttsCosyModel" :options="COSY_MODELS" width="220px" @update:model-value="update('ttsCosyModel', $event)" />
           </div>
+          <p v-if="cosyNeedsCustomVoice" class="tts-hint">{{ lang === 'en' ? 'cosyvoice-v3.5 has no preset voices. Create a cloned or designed voice first, then paste its voice id below.' : 'cosyvoice-v3.5 不支持系统音色，请先做声音复刻或音色设计，再把得到的 voice id 填到下方「克隆音色编号」。' }}</p>
           <div class="setting-row">
             <span class="setting-label">{{ lang === 'en' ? 'Voice' : '音色' }}</span>
             <FluentSelect :model-value="settings.ttsCosyVoice" :options="COSY_VOICES" width="280px" @update:model-value="update('ttsCosyVoice', $event)" />
@@ -178,7 +179,7 @@
             <span class="setting-label">{{ lang === 'en' ? 'Voice' : '预置音色' }}</span>
             <FluentSelect :model-value="settings.ttsMimoVoice" :options="MIMO_VOICES" width="240px" @update:model-value="update('ttsMimoVoice', $event)" />
           </div>
-          <div v-else class="clone-block">
+          <div v-else-if="settings.ttsMimoMode === 'clone'" class="clone-block">
             <div class="setting-row">
               <div class="setting-label-group">
                 <span class="setting-label">{{ lang === 'en' ? 'Clone sample' : '克隆样本' }}</span>
@@ -193,8 +194,10 @@
           </div>
           <div class="setting-row">
             <div class="setting-label-group">
-              <span class="setting-label">{{ lang === 'en' ? 'Style prompt' : '风格指令' }}</span>
-              <span class="setting-desc">{{ lang === 'en' ? 'Optional, e.g. warm and slow, like telling a story.' : '可选，例如「温和、稍慢，像在讲故事」。' }}</span>
+              <span class="setting-label">{{ settings.ttsMimoMode === 'design' ? (lang === 'en' ? 'Voice description (required)' : '声音描述（必填）') : (lang === 'en' ? 'Style prompt' : '风格指令') }}</span>
+              <span class="setting-desc">{{ settings.ttsMimoMode === 'design'
+                ? (lang === 'en' ? 'Describe the voice you want, e.g. a warm young teacher, slightly fast.' : '描述想要的声音，例如「温柔年轻的女老师，语速稍快」。')
+                : (lang === 'en' ? 'Optional, e.g. warm and slow, like telling a story.' : '可选，例如「温和、稍慢，像在讲故事」。') }}</span>
             </div>
             <FluentInput
               :model-value="drafts.mimoStyle"
@@ -202,6 +205,61 @@
               @update:model-value="drafts.mimoStyle = $event"
               @enter="commitKey('mimoStyle')"
               @blur="commitKey('mimoStyle')"
+            />
+          </div>
+        </template>
+
+        <!-- OpenAI compatible -->
+        <template v-else-if="settings.ttsProvider === 'openai'">
+          <div class="setting-row">
+            <div class="setting-label-group">
+              <span class="setting-label">API Key</span>
+              <span class="setting-desc">{{ lang === 'en' ? 'Kept in local settings only, never uploaded.' : '只保存在本机设置里，不会上传。' }}</span>
+            </div>
+            <FluentInput
+              :model-value="drafts.openaiKey"
+              type="password"
+              class="tts-secret-input"
+              placeholder="sk-..."
+              @update:model-value="drafts.openaiKey = $event"
+              @enter="commitKey('openai')"
+              @blur="commitKey('openai')"
+            />
+          </div>
+          <div class="setting-row">
+            <div class="setting-label-group">
+              <span class="setting-label">{{ lang === 'en' ? 'Base URL' : '接口地址' }}</span>
+              <span class="setting-desc">{{ lang === 'en' ? 'Any service implementing /audio/speech.' : '任何实现了 /audio/speech 的兼容服务都可以填这里。' }}</span>
+            </div>
+            <FluentInput
+              :model-value="drafts.openaiBase"
+              class="tts-text-input"
+              placeholder="https://api.openai.com/v1"
+              @update:model-value="drafts.openaiBase = $event"
+              @enter="commitKey('openaiBase')"
+              @blur="commitKey('openaiBase')"
+            />
+          </div>
+          <div class="setting-row">
+            <span class="setting-label">{{ lang === 'en' ? 'Model' : '模型' }}</span>
+            <FluentSelect :model-value="settings.ttsOpenaiModel" :options="OPENAI_MODELS" width="220px" @update:model-value="update('ttsOpenaiModel', $event)" />
+          </div>
+          <div class="setting-row">
+            <span class="setting-label">{{ lang === 'en' ? 'Voice' : '音色' }}</span>
+            <FluentSelect :model-value="settings.ttsOpenaiVoice" :options="OPENAI_VOICES" width="220px" @update:model-value="update('ttsOpenaiVoice', $event)" />
+          </div>
+          <div class="setting-row">
+            <div class="setting-label-group">
+              <span class="setting-label">{{ lang === 'en' ? 'Style instructions' : '风格指令' }}</span>
+              <span class="setting-desc">{{ lang === 'en' ? 'Optional; gpt-4o-mini-tts understands natural-language style hints.' : '可选；gpt-4o-mini-tts 支持自然语言风格提示。' }}</span>
+            </div>
+            <FluentInput
+              :model-value="drafts.openaiInstructions"
+              class="tts-text-input"
+              :placeholder="lang === 'en' ? 'e.g. warm, clear, slight smile' : '例如「温柔、清晰、带一点笑意」'"
+              @update:model-value="drafts.openaiInstructions = $event"
+              @enter="commitKey('openaiInstructions')"
+              @blur="commitKey('openaiInstructions')"
             />
           </div>
         </template>
@@ -290,6 +348,8 @@ import {
   COSY_VOICES,
   EDGE_VOICES,
   MIMO_VOICES,
+  OPENAI_MODELS,
+  OPENAI_VOICES,
   QWEN_MODELS,
   QWEN_VOICES,
   TTS_PROVIDERS,
@@ -308,8 +368,10 @@ const providerOptions = TTS_PROVIDERS.map(provider => ({ value: provider.id, lab
 const currentProvider = computed(() => providerMeta(settings.value.ttsProvider))
 const mimoModeOptions = computed(() => [
   { value: 'preset', label: lang.value === 'en' ? 'Preset voices' : '预置音色' },
-  { value: 'clone', label: lang.value === 'en' ? 'Voice cloning' : '音色克隆' }
+  { value: 'clone', label: lang.value === 'en' ? 'Voice cloning' : '音色克隆' },
+  { value: 'design', label: lang.value === 'en' ? 'Voice design' : '音色设计' }
 ])
+const cosyNeedsCustomVoice = computed(() => String(settings.value.ttsCosyModel || '').startsWith('cosyvoice-v3.5'))
 
 const drafts = reactive({
   qwenKey: settings.value.ttsQwenApiKey || '',
@@ -319,6 +381,9 @@ const drafts = reactive({
   cosyBase: settings.value.ttsCosyBaseUrl || '',
   mimoKey: settings.value.ttsMimoApiKey || '',
   mimoStyle: settings.value.ttsMimoStyle || '',
+  openaiKey: settings.value.ttsOpenaiApiKey || '',
+  openaiBase: settings.value.ttsOpenaiBaseUrl || '',
+  openaiInstructions: settings.value.ttsOpenaiInstructions || '',
   template: settings.value.ttsTemplate || ''
 })
 const sampleName = ref('')
@@ -332,6 +397,9 @@ const draftMap = {
   cosyBase: ['cosyBase', 'ttsCosyBaseUrl'],
   mimo: ['mimoKey', 'ttsMimoApiKey'],
   mimoStyle: ['mimoStyle', 'ttsMimoStyle'],
+  openai: ['openaiKey', 'ttsOpenaiApiKey'],
+  openaiBase: ['openaiBase', 'ttsOpenaiBaseUrl'],
+  openaiInstructions: ['openaiInstructions', 'ttsOpenaiInstructions'],
   template: ['template', 'ttsTemplate']
 }
 

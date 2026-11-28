@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { buildAnnouncementText, DEFAULT_TTS_TEMPLATE, voiceOptions } from '../src/utils/tts/catalog.js'
+import { buildAnnouncementText, DEFAULT_TTS_TEMPLATE, TTS_PROVIDER_IDS, voiceOptions } from '../src/utils/tts/catalog.js'
 import { normalizeTtsSettings } from '../src/utils/tts/preferences.js'
 import { generateSecMsGec } from '../src/utils/tts/gec.js'
 
@@ -35,7 +35,7 @@ test('normalizes tts preferences', () => {
 })
 
 test('exposes curated voice options for every provider', () => {
-  for (const provider of ['edge', 'mimo', 'cosyvoice', 'qwen']) {
+  for (const provider of TTS_PROVIDER_IDS) {
     const options = voiceOptions(provider)
     assert.ok(options.length > 0, provider)
     assert.ok(options.every(option => option.value && option.label), provider)
