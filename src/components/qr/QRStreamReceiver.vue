@@ -249,16 +249,49 @@ async function start() {
     canvas ??= document.createElement('canvas')
     context ??= canvas.getContext('2d', { willReadFrequently: true })
     if (!context) throw new Error('Camera preview unavailable')
-    const videoOptions = { facingMode: { ideal: 'environment' }, width: { ideal: 1280 },
-      height: { ideal: 720 }, frameRate: { ideal: 24, max: 30 },
-      advanced: [{ focusMode: 'continuous' }] }
-    const media = await navigator.mediaDevices.getUserMedia({ audio: false, video: videoOptions })
+    // Ask for a real 720p+ stream and forbid crop-and-scale downsampling.
+    // Android WebView otherwise tends to settle on 640×480, which looks soft
+    // even when the lens is focused. Fall back to ideal-only on strict devices.
+    const preferredVideo = {
+      facingMode: { ideal: 'environment' },
+      width: { min: 1280, ideal: 1920 },
+      height: { min: 720, ideal: 1080 },
+      frameRate: { ideal: 15, max: 24 },
+      resizeMode: { ideal: 'none' },
+      advanced: [{ focusMode: 'continuous' }]
+    }
+    const fallbackVideo = {
+      facingMode: { ideal: 'environment' },
+      width: { ideal: 1280 },
+      height: { ideal: 720 },
+      frameRate: { ideal: 15, max: 24 },
+      resizeMode: { ideal: 'none' },
+      advanced: [{ focusMode: 'continuous' }]
+    }
+    let media
+    try {
+      media = await navigator.mediaDevices.getUserMedia({ audio: false, video: preferredVideo })
+    } catch (error) {
+      if (error?.name !== 'OverconstrainedError' && error?.name !== 'TypeError') throw error
+      media = await navigator.mediaDevices.getUserMedia({ audio: false, video: fallbackVideo })
+    }
     if (id !== generation) { media.getTracks().forEach(track => track.stop()); return }
     stream = media
     for (const track of media.getVideoTracks()) track.onended = () => {
       if (id === generation) fail(en.value ? 'The camera was interrupted. Tap Start camera to continue.' : '摄像头已中断，点“开启摄像头”即可继续。')
     }
-    setupFocus(media.getVideoTracks()[0])
+    const videoTrack = media.getVideoTracks()[0]
+    setupFocus(videoTrack)
+    // If the WebView silently picked a smaller mode, try once more now that
+    // the track is live. Failures are harmless and keep the current stream.
+    try {
+      const actual = videoTrack.getSettings?.() || {}
+      if ((actual.width || 0) < 1280) {
+        await videoTrack.applyConstraints({
+          width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 15 }
+        })
+      }
+    } catch { /* Keep the negotiated stream. */ }
     video.value.srcObject = media
     await video.value.play()
     if (id !== generation) return
