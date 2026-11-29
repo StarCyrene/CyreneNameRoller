@@ -1,7 +1,8 @@
 <template>
   <section class="qr-receiver">
     <div class="camera-frame">
-      <video ref="video" autoplay muted playsinline :aria-label="en ? 'Camera preview' : '摄像头预览'" />
+      <video ref="video" autoplay muted playsinline :aria-label="en ? 'Camera preview' : '摄像头预览'" @pointerdown.prevent="focusAt" />
+      <span v-if="focusPoint" class="camera-focus-ring" :style="{ left: focusPoint.x * 100 + '%', top: focusPoint.y * 100 + '%' }" aria-hidden="true"></span>
       <span v-if="state === 'scanning'" class="camera-guide" aria-hidden="true"></span>
       <span v-else class="camera-caption">{{ status }}</span>
     </div>
@@ -49,6 +50,7 @@ const error = ref('')
 const received = ref(0)
 const total = ref(0)
 const canRefocus = ref(false)
+const focusPoint = ref(null)
 const isNativeAndroid = getDesktopPlatform().runtime === 'tauri' && getDesktopPlatform().os === 'android'
 const status = computed(() => {
   if (state.value === 'starting') return en.value ? 'Opening camera…' : '正在开启摄像头…'
@@ -58,30 +60,77 @@ const status = computed(() => {
 let worker, stream, canvas, context, raf, webWake
 let generation = 0, busy = false, disposed = false, resumeWhenVisible = false, lastTime = -1, scanPass = 0
 let focusModes = []
+let focusTimer
 
-async function applyFocus(track, mode) {
+async function applyFocus(track, mode, point) {
   try {
     // Preserve the resolution/frame-rate options; unsupported controls should
     // never prevent this device from scanning.
     const settings = track.getConstraints?.() || {}
-    const advanced = (settings.advanced || []).filter(choice => !('focusMode' in choice))
-    await track.applyConstraints({ ...settings, advanced: [...advanced, { focusMode: mode }] })
+    const advanced = (settings.advanced || []).filter(choice => !('focusMode' in choice) && !('pointsOfInterest' in choice))
+    const focus = { focusMode: mode }
+    if (point) focus.pointsOfInterest = [{ x: point.x, y: point.y }]
+    await track.applyConstraints({ ...settings, advanced: [...advanced, focus] })
   } catch { /* Some WebViews expose capabilities but decline focus changes. */ }
 }
 
 function setupFocus(track) {
   try { focusModes = track?.getCapabilities?.()?.focusMode || [] } catch { focusModes = [] }
-  canRefocus.value = focusModes.includes('single-shot')
-  const mode = focusModes.includes('continuous') ? 'continuous' : (canRefocus.value ? 'single-shot' : '')
-  if (mode) void applyFocus(track, mode)
+  // Android WebView often reports an empty focusMode list even though Camera2
+  // honors the constraint. Keep the manual button available there regardless.
+  canRefocus.value = isNativeAndroid || focusModes.includes('single-shot')
+  const mode = isNativeAndroid || focusModes.includes('continuous') ? 'continuous' : (focusModes.includes('single-shot') ? 'single-shot' : '')
+  const advanced = []
+  if (mode) advanced.push({ focusMode: mode })
+  // Some phones start at a digital zoom above 1x; reset it in the same
+  // applyConstraints call, otherwise a later zoom-only call would drop focus.
+  try {
+    const zoom = track?.getCapabilities?.()?.zoom
+    if (zoom && zoom.min <= 1 && zoom.max >= 1) advanced.push({ zoom: 1 })
+  } catch { /* Zoom is optional. */ }
+  if (advanced.length) track.applyConstraints({ advanced }).catch(() => {})
 }
 
 async function refocus() {
   const [track] = stream?.getVideoTracks() || []
-  if (!track || !canRefocus.value) return
+  if (!track) return
   const id = generation
-  await applyFocus(track, 'single-shot')
-  if (id === generation && focusModes.includes('continuous')) void applyFocus(track, 'continuous')
+  await applyFocus(track, 'single-shot', focusPoint.value || { x: 0.5, y: 0.5 })
+  setTimeout(() => {
+    if (id === generation && state.value === 'scanning') void applyFocus(track, 'continuous')
+  }, 900)
+}
+
+async function focusAt(event) {
+  if (state.value !== 'scanning') return
+  const el = event.currentTarget
+  const rect = el.getBoundingClientRect()
+  // 预览用 object-fit: cover，16:9 的画面在 4:3 取景框里会裁掉两侧，
+  // 对焦点要换算回摄像头传感器的归一化坐标。
+  const videoAspect = (el.videoWidth || 16) / (el.videoHeight || 9)
+  const frameAspect = rect.width / rect.height
+  let visibleW = rect.width
+  let visibleH = rect.height
+  let offsetX = 0
+  let offsetY = 0
+  if (videoAspect > frameAspect) {
+    visibleW = rect.height * videoAspect
+    offsetX = (rect.width - visibleW) / 2
+  } else {
+    visibleH = rect.width / videoAspect
+    offsetY = (rect.height - visibleH) / 2
+  }
+  const point = {
+    x: Math.min(1, Math.max(0, (event.clientX - rect.left - offsetX) / visibleW)),
+    y: Math.min(1, Math.max(0, (event.clientY - rect.top - offsetY) / visibleH))
+  }
+  focusPoint.value = point
+  clearTimeout(focusTimer)
+  focusTimer = setTimeout(() => { focusPoint.value = null }, 900)
+  const [track] = stream?.getVideoTracks() || []
+  if (!track) return
+  await applyFocus(track, 'single-shot', point)
+  setTimeout(() => applyFocus(track, 'continuous'), 700)
 }
 
 async function keepAwake(id) {
@@ -201,7 +250,8 @@ async function start() {
     context ??= canvas.getContext('2d', { willReadFrequently: true })
     if (!context) throw new Error('Camera preview unavailable')
     const videoOptions = { facingMode: { ideal: 'environment' }, width: { ideal: 1280 },
-      height: { ideal: 720 }, frameRate: { ideal: 24, max: 30 } }
+      height: { ideal: 720 }, frameRate: { ideal: 24, max: 30 },
+      advanced: [{ focusMode: 'continuous' }] }
     const media = await navigator.mediaDevices.getUserMedia({ audio: false, video: videoOptions })
     if (id !== generation) { media.getTracks().forEach(track => track.stop()); return }
     stream = media
@@ -261,6 +311,8 @@ onBeforeUnmount(() => {
 .qr-receiver { display: grid; gap: .85rem; }
 .camera-frame { position: relative; width: 100%; max-width: 36rem; margin-inline: auto; aspect-ratio: 4 / 3; overflow: hidden; background: #171923; color: #fff; border-radius: var(--radius-lg); }
 .camera-frame video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.camera-focus-ring { position: absolute; width: 56px; height: 56px; border: 2px solid #fff; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 0 1px #0006, 0 0 16px #fff4; pointer-events: none; animation: qr-focus-pop .18s ease-out; }
+@keyframes qr-focus-pop { from { transform: translate(-50%, -50%) scale(1.25); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
 .camera-guide { position: absolute; left: 50%; top: 50%; width: min(63%, 42vh); aspect-ratio: 1; border: 2px dashed #fff9; border-radius: 8px; transform: translate(-50%, -50%); pointer-events: none; }
 .camera-caption { position: absolute; inset: 0; display: grid; place-items: center; }
 .receive-meter { display: grid; gap: .3rem; }
