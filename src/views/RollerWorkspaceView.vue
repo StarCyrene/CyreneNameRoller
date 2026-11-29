@@ -278,12 +278,16 @@ function onTabKey(event) {
   .tool-tab { padding-inline: 8px; }
 }
 @container roller-workspace (max-width: 970px) {
-  .tool-bar { flex-wrap: wrap; gap: 0; }
-  .tool-strip-shell { flex: 1 0 100%; }
-  .tool-footer-meta { flex: 1 1 100%; justify-content: space-between; }
-  .tool-version-host { margin-left: auto; }
+  .tool-bar { flex-wrap: nowrap; gap: 4px; }
+  .tool-strip-shell { flex: 1 1 0; min-width: 0; }
+  .tool-footer-meta { flex: 0 0 auto; justify-content: flex-end; gap: 4px; }
+  .tool-version-host { margin-left: 0; }
   .tool-pivot { --tool-label-mode: compact; }
   .tool-tab { gap: 4px; }
+}
+@container roller-workspace (max-width: 700px) {
+  .tool-version-host { display: none; }
+  .english-mode-toggle :deep(.toggle-label) { max-width: 96px; overflow: hidden; text-overflow: ellipsis; }
 }
 @media (pointer: coarse) {
   .english-mode-toggle { min-height: 44px; }

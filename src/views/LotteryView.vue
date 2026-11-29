@@ -544,7 +544,7 @@ onBeforeUnmount(() => {
 .game-result { text-align: center; padding: 0 15px 16px; display: grid; gap: 4px; color: var(--plugin-component-lottery-result-foreground, var(--text-primary)); }
 .game-result strong { font-family: var(--font-display); font-size: 25px; overflow-wrap: anywhere; }.game-result small { color: var(--text-secondary); }
 .draw-card, .round-results { min-width: 0; border: 1px solid var(--border-default); border-radius: var(--radius-lg); background: var(--bg-card); }
-.draw-card { display: flex; flex-direction: column; overflow: hidden; }
+.draw-card { display: flex; flex-direction: column; overflow: hidden; overflow: clip; }
 .draw-toolbar, .assignment-controls { min-inline-size: 0; border: 0; margin: 0; }
 .draw-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(100px, .45fr); gap: 12px; padding: 16px 18px 12px; }
 .prize-list-picker { min-width: 0; display: grid; gap: 5px; color: var(--text-secondary); font-size: 12px; }
@@ -595,7 +595,7 @@ onBeforeUnmount(() => {
 .assignment-controls label { display: flex; flex-direction: column; gap: 7px; color: var(--text-muted); font-size: 12px; }
 .capacity-row { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-default); display: flex; gap: 22px; color: var(--text-secondary); font-size: 13px; }
 .capacity-row span { display: flex; align-items: center; gap: 6px; }
-.allocation-results { border: 1px solid var(--border-default); border-radius: var(--radius-md); overflow: hidden; }
+.allocation-results { border: 1px solid var(--border-default); border-radius: var(--radius-md); overflow: hidden; overflow: clip; }
 .allocation-row { display: grid; grid-template-columns: 44px 1fr 24px 1fr; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border-default); }
 .allocation-row:last-child { border-bottom: 0; }
 .allocation-row div { min-width: 0; display: flex; flex-direction: column; }
@@ -606,7 +606,7 @@ onBeforeUnmount(() => {
 .prize-editor { padding: 18px 20px; }
 .prize-editor h2, .prize-table-title h2 { margin: 0; color: var(--text-primary); font-size: 15px; }
 .prize-form { margin-top: 12px; display: grid; grid-template-columns: minmax(220px, 2fr) minmax(130px, .8fr) minmax(100px, .55fr) minmax(100px, .55fr) auto; gap: 10px; }
-.prize-table { border: 1px solid var(--border-default); border-radius: var(--radius-md); overflow: hidden; background: var(--bg-card); }
+.prize-table { border: 1px solid var(--border-default); border-radius: var(--radius-md); overflow: hidden; overflow: clip; background: var(--bg-card); }
 .prize-table-title { padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-default); }
 .prize-table-title span { color: var(--text-muted); font-size: 12px; }
 .prize-table-header, .prize-row { display: grid; grid-template-columns: minmax(220px, 2fr) minmax(120px, .8fr) minmax(80px, .5fr) minmax(80px, .5fr) 90px; gap: 12px; align-items: center; }
