@@ -54,7 +54,7 @@ jobs:
           if-no-files-found: error
 
   android:
-    name: Android arm64
+    name: Android universal
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -87,7 +87,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: stable
-          targets: aarch64-linux-android
+          targets: aarch64-linux-android, armv7-linux-androideabi, i686-linux-android, x86_64-linux-android
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: src-tauri -> target
@@ -104,10 +104,10 @@ jobs:
       - name: Build Android APK
         env:
           CARGO_PROFILE_DEV_DEBUG: 0
-        run: bun run tauri android build --apk --debug --target aarch64
+        run: bun run tauri android build --apk --debug
       - uses: actions/upload-artifact@v4
         with:
-          name: apk-android-arm64
+          name: apk-android-universal
           path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
           if-no-files-found: error
 
@@ -135,18 +135,26 @@ jobs:
         id: changelog
         run: |
           TAG="v${{ steps.version.outputs.version }}"
-          PREV=$(git tag --sort=-version:refname | grep -v "^$TAG$" | head -1 || true)
-          if [ -z "$PREV" ]; then PREV=$(git rev-list --max-parents=0 HEAD); fi
-          {
-            echo "## Past release $(date +%Y-%m-%d)"
-            echo ""
-            git log --pretty='- %s' --no-merges "$PREV..HEAD"
-          } > changelog.txt
+          NOTES="docs/releases/$TAG.md"
+          if [ -f "$NOTES" ]; then
+            cp "$NOTES" changelog.txt
+          else
+            PREV=$(git tag --sort=-version:refname | grep -v "^$TAG$" | head -1 || true)
+            if [ -z "$PREV" ]; then PREV=$(git rev-list --max-parents=0 HEAD); fi
+            {
+              echo "## Past release $(date +%Y-%m-%d)"
+              echo ""
+              git log --pretty='- %s' --no-merges "$PREV..HEAD"
+            } > changelog.txt
+          fi
           cat changelog.txt
       - name: Publish release
         run: |
           TAG="v${{ steps.version.outputs.version }}"
           cd assets
+          if [ -f app-universal-debug.apk ]; then
+            mv app-universal-debug.apk "CyreneNameRoller_${{ steps.version.outputs.version }}_android_universal.apk"
+          fi
           ASSETS=$(ls -1 | tr '\n' ' ')
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "==> Release $TAG exists, updating assets and appending changelog"

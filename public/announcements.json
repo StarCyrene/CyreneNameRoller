@@ -1,5 +1,23 @@
 [
   {
+    "id": 12,
+    "title": {
+      "cn": "v26.4.0 正式发布",
+      "en": "v26.4.0 Is Now Officially Released"
+    },
+    "important": true,
+    "pinned": true,
+    "tag": {
+      "cn": "正式发布",
+      "en": "Release"
+    },
+    "time": "2026/11/29 12:00",
+    "content": {
+      "cn": "v26.4.0 正式发布！这一次，点名工具、抽奖玩法、指针特效、语音播报与 Android 正式版一起到来。\n\n- Android 端正式支持：原生 APK 与 Windows / Linux / Web 同步更新，三端功能一致\n- 八种点名工具整合为「点名工具」工作台：滚动、翻牌、转盘、光轨穿梭、座次寻光、流萤传灯、花笺藏名、连星成诗\n- 抽奖新增幸运转盘、花信盲盒、刮开好运，支持批量抽取、抽前概率预览与人员奖品分配\n- 新增指针绘制特效：速度、音效、后台指针可调，85% / 100% / 120% 缩放下与控件保持对齐\n- 新增语音播报：百炼 CosyVoice v3.5、Qwen-Audio / Qwen3-TTS、小米 MiMo、OpenAI 兼容接口与 Edge TTS\n- 手机相机支持连续对焦、点按对焦与最高 1080p 采集；抽屉内新增扫码入口\n- Android 仅发布 universal APK，一个安装包覆盖主流机型\n\n详细内容可在「设置 → 更新日志」查看。欢迎通过 GitHub Issues 反馈问题与建议。",
+      "en": "v26.4.0 is now officially released! Roll-call tools, prize draws, pointer effects, speech playback, and the official Android build arrive together.\n\n- Android is officially supported: a native APK ships alongside Windows, Linux, and Web with the same feature set\n- Eight tools in one workspace: Roller, Cards, Wheel, Light Tunnel, Seat Spotlight, Firefly Relay, Petal Riddle, and Constellations\n- Prize draws add Wheel, Bloom Boxes, and Scratch & Reveal, with batch draws, odds preview, and people-to-prize assignment\n- Pointer drawing effects with speed, sound, and hide-worker-pointer options; aligned at 85% / 100% / 120% zoom\n- Speech playback for Bailian CosyVoice v3.5, Qwen-Audio / Qwen3-TTS, Xiaomi MiMo, OpenAI-compatible endpoints, and Edge TTS\n- Android camera supports continuous and tap-to-focus with up to 1080p capture; a scan icon sits in the navigation drawer\n- Android publishes one universal APK for mainstream devices\n\nSee Settings → Changelog for the full list, and use GitHub Issues for feedback."
+    }
+  },
+  {
     "id": 11,
     "title": {
       "cn": "v26.3.0 正式发布",

@@ -1,5 +1,39 @@
 [
   {
+    "version": "26.4.0",
+    "date": "2026-11-29",
+    "logs": {
+      "zh": [
+        "【里程碑】Android 端正式支持：原生 APK 与 Windows / Linux / Web 同步更新，三端功能一致",
+        "【点名】八种点名工具整合为「点名工具」工作台：滚动、翻牌、转盘、光轨穿梭、座次寻光、流萤传灯、花笺藏名、连星成诗",
+        "【点名】座次寻光支持粘贴 Excel/CSV/TSV 座位表、标记缺席与交换座位；光轨穿梭可一次抽齐并逐个揭晓",
+        "【抽奖】滚动抽取、幸运转盘、花信盲盒、刮开好运四种玩法，支持 1–100 件批量抽取与抽前概率预览",
+        "【抽奖】新增「抽取人员并分配奖品」，库存与记录统一事务，抽中即扣库存，揭晓不重复扣减",
+        "【指针】新增指针绘制特效：可调速度、可选音效、可隐藏后台指针；缩放 85% / 100% / 120% 下与控件保持对齐",
+        "【语音】新增语音播报：支持百炼 CosyVoice v3.5、Qwen-Audio / Qwen3-TTS、小米 MiMo、OpenAI 兼容接口与 Edge TTS",
+        "【语音】CosyVoice 与 MiMo 支持音色克隆，MiMo 支持声音设计；可试听、调语速/音量，并可在本机保存或删除密钥",
+        "【手机】扫码接收适配 Android 相机：连续对焦、点按对焦、最高 1080p 采集；抽屉内新增扫码图标入口",
+        "【界面】手机标题栏恢复 Logo 与完整名称；修复 85% / 120% 缩放下的指针偏移与右侧裁切",
+        "【修复】修复奖品分配列表、抽奖卡与奖品表在滚轮/触摸下无法带动页面滚动的问题",
+        "【发布】Android 仅发布 universal APK，一个安装包覆盖主流机型；Windows / Linux 安装包照常提供"
+      ],
+      "en": [
+        "[Milestone] Android is now officially supported: a native APK ships alongside Windows, Linux, and Web with the same feature set",
+        "[Roller] Eight tools in one workspace: Roller, Cards, Wheel, Light Tunnel, Seat Spotlight, Firefly Relay, Petal Riddle, and Constellations",
+        "[Roller] Seat Spotlight accepts Excel/CSV/TSV seating charts, absences, and seat swaps; Light Tunnel draws a batch and reveals names together or one by one",
+        "[Prizes] Four draw styles: Roller, Wheel, Bloom Boxes, and Scratch & Reveal; draw 1–100 items with live odds and stock preview",
+        "[Prizes] Added people-to-prize assignment with transactional inventory and history: stock is consumed once and never again on reveal",
+        "[Pointer] Added pointer drawing effects with speed, sound, and hide-worker-pointer options; boxes stay aligned at 85% / 100% / 120% zoom",
+        "[Voice] Added speech playback for Bailian CosyVoice v3.5, Qwen-Audio / Qwen3-TTS, Xiaomi MiMo, OpenAI-compatible endpoints, and Edge TTS",
+        "[Voice] CosyVoice and MiMo support voice cloning, MiMo supports voice design; preview audio, adjust rate/volume, and save or delete keys locally",
+        "[Mobile] Android camera now uses continuous and tap-to-focus with up to 1080p capture; a scan icon sits in the navigation drawer",
+        "[UI] Restored the logo and full app name in the mobile title bar; fixed pointer offset and right-edge clipping at 85% / 120% zoom",
+        "[Fix] Fixed wheel and touch scrolling getting trapped over the prize assignment list, draw card, and prize table",
+        "[Release] Android now publishes a single universal APK for mainstream devices; Windows and Linux installers remain available"
+      ]
+    }
+  },
+  {
     "version": "26.3.0",
     "date": "2026-11-27",
     "logs": {
@@ -388,88 +422,164 @@
     "version": "2.0.5 Amphoreus",
     "date": "2026-05-08",
     "logs": {
-      "zh": ["版本代号：Amphoreus", "视觉优化：视觉与交互轻微改进", "性能优化：默认主题点名器更流畅", "新功能：支持自定义名单"],
-      "en": ["Codename: Amphoreus", "Visual: minor visual and interaction improvements", "Performance: smoother default theme roller", "Feature: custom name lists support"]
+      "zh": [
+        "版本代号：Amphoreus",
+        "视觉优化：视觉与交互轻微改进",
+        "性能优化：默认主题点名器更流畅",
+        "新功能：支持自定义名单"
+      ],
+      "en": [
+        "Codename: Amphoreus",
+        "Visual: minor visual and interaction improvements",
+        "Performance: smoother default theme roller",
+        "Feature: custom name lists support"
+      ]
     }
   },
   {
     "version": "2.0.0 Amphoreus",
     "date": "2026-04-11",
     "logs": {
-      "zh": ["版本代号：Amphoreus", "重大更新：视觉与交互全面重构", "Tunnel 主题上线！", "翻牌模式华丽重构", "性能与特效设置面板", "English Mode 完整支持"],
-      "en": ["Codename: Amphoreus", "Major: full visual and interaction overhaul", "Tunnel theme launched!", "Card mode rework", "Performance & effects settings panel", "Full English Mode support"]
+      "zh": [
+        "版本代号：Amphoreus",
+        "重大更新：视觉与交互全面重构",
+        "Tunnel 主题上线！",
+        "翻牌模式华丽重构",
+        "性能与特效设置面板",
+        "English Mode 完整支持"
+      ],
+      "en": [
+        "Codename: Amphoreus",
+        "Major: full visual and interaction overhaul",
+        "Tunnel theme launched!",
+        "Card mode rework",
+        "Performance & effects settings panel",
+        "Full English Mode support"
+      ]
     }
   },
   {
     "version": "1.7 beta2",
     "date": "2026-04-10",
     "logs": {
-      "zh": ["平衡更新：自定义平滑曲线、平滑因子、提升率"],
-      "en": ["Balance update: custom smooth curve, factor, boost rate"]
+      "zh": [
+        "平衡更新：自定义平滑曲线、平滑因子、提升率"
+      ],
+      "en": [
+        "Balance update: custom smooth curve, factor, boost rate"
+      ]
     }
   },
   {
     "version": "1.6",
     "date": "2025-10-11",
     "logs": {
-      "zh": ["新增 English Mode"],
-      "en": ["Added English Mode"]
+      "zh": [
+        "新增 English Mode"
+      ],
+      "en": [
+        "Added English Mode"
+      ]
     }
   },
   {
     "version": "1.5.51",
     "date": "2025-10-07",
     "logs": {
-      "zh": ["优化概率不平衡问题", "移除禁止重复功能，更新为减少重复"],
-      "en": ["Fixed probability imbalance", "Removed forbid duplicates, replaced with reduce duplicates"]
+      "zh": [
+        "优化概率不平衡问题",
+        "移除禁止重复功能，更新为减少重复"
+      ],
+      "en": [
+        "Fixed probability imbalance",
+        "Removed forbid duplicates, replaced with reduce duplicates"
+      ]
     }
   },
   {
     "version": "1.5.0",
     "date": "2025-09-29",
     "logs": {
-      "zh": ["修复概率不平衡问题"],
-      "en": ["Fixed probability imbalance"]
+      "zh": [
+        "修复概率不平衡问题"
+      ],
+      "en": [
+        "Fixed probability imbalance"
+      ]
     }
   },
   {
     "version": "1.4.0",
     "date": "2025-04-11",
     "logs": {
-      "zh": ["修复数据导出相关问题", "使用SHA256进行加密", "新增点名结果动画"],
-      "en": ["Fixed data export issues", "SHA256 encryption", "Added result animation"]
+      "zh": [
+        "修复数据导出相关问题",
+        "使用SHA256进行加密",
+        "新增点名结果动画"
+      ],
+      "en": [
+        "Fixed data export issues",
+        "SHA256 encryption",
+        "Added result animation"
+      ]
     }
   },
   {
     "version": "1.3.1 Hotfix",
     "date": "2025-03-23",
     "logs": {
-      "zh": ["新增概率计算", "概率平衡调整", "概率公示"],
-      "en": ["Added probability calculation", "Balance adjustment", "Probability display"]
+      "zh": [
+        "新增概率计算",
+        "概率平衡调整",
+        "概率公示"
+      ],
+      "en": [
+        "Added probability calculation",
+        "Balance adjustment",
+        "Probability display"
+      ]
     }
   },
   {
     "version": "1.3",
     "date": "2025-03-22",
     "logs": {
-      "zh": ["新增数据统计功能", "允许开关彩色名称功能", "优化代码，修复已知问题"],
-      "en": ["Added statistics", "Toggle colorful names", "Code optimization and bug fixes"]
+      "zh": [
+        "新增数据统计功能",
+        "允许开关彩色名称功能",
+        "优化代码，修复已知问题"
+      ],
+      "en": [
+        "Added statistics",
+        "Toggle colorful names",
+        "Code optimization and bug fixes"
+      ]
     }
   },
   {
     "version": "1.2",
     "date": "2025-03-20",
     "logs": {
-      "zh": ["新增了多人模式", "优化代码，修复已知问题"],
-      "en": ["Added multi-player mode", "Code optimization and bug fixes"]
+      "zh": [
+        "新增了多人模式",
+        "优化代码，修复已知问题"
+      ],
+      "en": [
+        "Added multi-player mode",
+        "Code optimization and bug fixes"
+      ]
     }
   },
   {
     "version": "1.1",
     "date": "2025-03-19",
     "logs": {
-      "zh": ["初始发布"],
-      "en": ["Initial release"]
+      "zh": [
+        "初始发布"
+      ],
+      "en": [
+        "Initial release"
+      ]
     }
   }
 ]

@@ -6,7 +6,9 @@
 ## <p><a href="https://aiwb.smart-teach.cn/project/3efc8fec6410"><img width="32" height="32" alt="image" src="https://github.com/user-attachments/assets/e0faf9bb-55e5-4e27-bea5-a4f5a4061b2e" />Awesome IWB收录项目</a></p>
 
 
-基于 Vue 3 + Tauri 的随机点名桌面应用，采用 Windows 11 Fluent Design 设计语言。
+基于 Vue 3 + Tauri 的随机点名应用，覆盖 Windows / Linux / Android / Web 四端，采用 Windows 11 Fluent Design 设计语言。
+
+下载客户端 → [Releases](https://github.com/StarCyrene/CyreneNameRoller/releases/latest)
 
 > [!CAUTION]
 > 自 v26.1 起仅提供 Web 与 Tauri 版本更新及 Tauri Release
@@ -31,9 +33,11 @@
 - [x] 多平台支持
   - [x] Windows10+
   - [x] Web
-  - [x] Android 9+（测试版）
+  - [x] Android 9+（正式支持，仅提供 universal APK）
   - [x] Linux(早期测试阶段，不作稳定性和性能保证，Linux平台仍然建议先使用Web版)
 - [x] 悬浮窗启动
+- [x] 语音播报（CosyVoice / Qwen / MiMo / OpenAI 兼容 / Edge TTS）
+- [x] 指针绘制特效
 - [ ] 更多功能正在路上♪
 
 ## 插件SDK
@@ -79,13 +83,18 @@ Dock 中的 **Roller** 是点名入口。在页面底部可切换八个工具，
 **二维码同步**
 - 在电脑的名单页点击「同步到手机」，可切换发送当前人员名单、当前奖品单或完整备份。默认 10 FPS，可手动调节到 3–30 FPS；漏扫的帧会在循环播放中补齐。
 - 在 Android App 或 HTTPS 手机网页打开「扫码接收」并允许相机访问。名单和奖品单会新增并选中；完整备份须验证本机数据操作密码、确认覆盖。两台设备无需连同一网络。
-- 完整备份较大时可以适度提高帧率；如果扫码进度不稳定就调低。超过二维码传输上限的数据可继续使用文件备份。
+- 手机相机支持连续对焦、点按对焦与最高 1080p 采集；完整备份较大时可以适度提高帧率，进度不稳就调低。
 
-**抽奖模式**
-- 滚动抽取、幸运转盘、花信盲盒、刮开好运。盲盒可点选拆开；刮刮卡支持鼠标、触屏或按键直接揭晓。
-- 单抽或按库存批量抽取，抽前可看剩余件数与下一件奖品的概率；抽后可看完整结果。揭晓不再扣库存或多记一次历史。
-- 先抽人员再批量分配奖品，包含库存校验与独立抽奖记录
-- 多奖品单管理，支持 JSON/CSV 导入导出
+**语音播报**
+- 支持百炼 CosyVoice v3.5 / v2、Qwen-Audio / Qwen3-TTS、小米 MiMo、OpenAI 兼容接口与 Edge TTS
+- CosyVoice 与 MiMo 支持音色克隆，MiMo 支持声音设计；可试听、调语速/音量，自定义朗读模板
+- API Key 保存在本机加密数据中，可随时更改或删除；网页端走 HTTPS 直连，桌面/手机端走原生转发
+- 语音播报遵循公平抽取的同一份事务结果，抽到谁读谁，不会重复播报
+
+**指针特效**
+- 页面切换与点名揭晓时播放指针绘制动画，速度可调、可静音
+- 可隐藏后台光标指针，配合缩放（50%–200%）使用时保持与控件对齐
+- 遵循系统“减少动态效果”，无障碍场景自动降级
 
 **个性化**
 - UI 缩放（50%-200%）、名字字体大小调整
@@ -105,15 +114,17 @@ Dock 中的 **Roller** 是点名入口。在页面底部可切换八个工具，
 
 ## 页面展示
 
-<img width="2560" height="1440" alt="image" src="https://github.com/user-attachments/assets/4dd696bd-b5cf-4c5c-810a-e842103384f8" />
-<img width="1655" height="1021" alt="ScreenShot_2026-07-10_100935_090" src="https://github.com/user-attachments/assets/57dc6aa5-8ea6-4a04-9ed1-29cfcc513c50" />
-<img width="1655" height="1021" alt="ScreenShot_2026-07-10_100952_359" src="https://github.com/user-attachments/assets/d0bb484f-f474-42b5-b221-eccd35eca42c" />
-<img width="1655" height="1021" alt="ScreenShot_2026-07-10_100959_607" src="https://github.com/user-attachments/assets/39c997a5-a801-4a24-bc3b-e9c3b87cab33" />
-<img width="1655" height="1021" alt="ScreenShot_2026-07-10_101005_678" src="https://github.com/user-attachments/assets/ea989841-1436-4170-9a3c-4e93fa23224b" />
-<img width="1655" height="1021" alt="ScreenShot_2026-07-10_101012_407" src="https://github.com/user-attachments/assets/d012c58f-53a8-47c6-8411-6f31125f5fb0" />
-<img width="1655" height="1021" alt="ScreenShot_2026-07-10_101018_167" src="https://github.com/user-attachments/assets/75edb038-89de-42bd-8913-0a65519eaa0b" />
-<img width="1655" height="2380" alt="wechat_longscreenshot_2026-07-10_101035_521" src="https://github.com/user-attachments/assets/cbc33cb6-7e86-4c77-9c24-643aa2cc1302" />
-<img width="2011" height="958" alt="ScreenShot_2026-07-10_101211_600" src="https://github.com/user-attachments/assets/dc43abf1-ac54-40b6-9833-859386070530" />
+示例名单：昔涟 Cyrene · 遐蝶 Castorice · 那刻夏 Anaxa
+
+<p>
+  <img src="docs/screenshots/roller.png" alt="滚动点名工作台" width="49%" />
+  <img src="docs/screenshots/lottery.png" alt="抽奖模式" width="49%" />
+</p>
+<p>
+  <img src="docs/screenshots/mobile.png" alt="Android 端滚动点名" width="32%" />
+  <img src="docs/screenshots/mobile-drawer.png" alt="Android 端导航抽屉" width="32%" />
+  <img src="docs/screenshots/voice.png" alt="语音播报设置" width="32%" />
+</p>
 
 ## 从源码开发
 

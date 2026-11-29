@@ -32,7 +32,9 @@ src-tauri/gen/*
 target/
 tmp/
 /doc/
-/docs/
+/docs/*
+!/docs/releases/
+!/docs/screenshots/
 plugin-dev/
 *.cnrp
 # C# 开发线暂未推进，本地忽略
