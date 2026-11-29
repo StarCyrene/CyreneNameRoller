@@ -654,6 +654,12 @@ import { ARROW as ARROW_D, arrowArtwork } from "./arrow.js";
           const [x, y = x, z = 1] = cs.scale.split(/\s+/).map(Number);
           scale = x > 0 && y > 0 && z === 1 ? [scale[0] * x, scale[1] * y] : null;
         }
+        // CSS zoom 不是 transform，getComputedStyle(...).zoom 单独读取；
+        // 应用用 zoom 做界面缩放时，必须把它算进坐标系，否则交互框会按未缩放坐标漂移。
+        if (scale && cs.zoom && cs.zoom !== "normal" && cs.zoom !== "1") {
+          const z = Number.parseFloat(cs.zoom);
+          scale = Number.isFinite(z) && z > 0 ? [scale[0] * z, scale[1] * z] : null;
+        }
       }
       cache.set(el, scale);
       return scale;

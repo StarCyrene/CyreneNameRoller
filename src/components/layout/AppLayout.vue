@@ -8,7 +8,8 @@
         :aria-label="lang === 'en' ? 'Navigation menu' : '导航菜单'">
         <FluentIcon icon="line-horizontal-3-20-regular" :width="22" />
       </button>
-      <span>{{ lang === 'en' ? 'Name Roller' : '随机点名器' }}</span>
+      <img src="/icon.png" class="mobile-nav-logo" alt="" draggable="false" />
+      <span class="mobile-nav-title">{{ APP_NAME }}</span>
     </header>
     <div class="app-body app-foreground-layer">
       <NavigationDock id="main-navigation" v-show="!narrowDock || drawerOpen" :dock-collapsed="dockCollapsed" :phone-drawer="narrowDock"
@@ -1283,7 +1284,7 @@ watch(() => settingsStore.settings.fontFamily, (val) => {
 /* Page transitions */
 
 .compact-nav .app-body { flex-direction: column; }
-.compact-nav .app-content { height: auto; font-size: 14px; zoom: var(--app-user-scale, 1); }
+.compact-nav .app-content { height: auto; width: calc(100% / var(--app-user-scale, 1)); min-width: 0; font-size: 14px; zoom: var(--app-user-scale, 1); }
 .compact-nav .banner-container { top: calc(var(--compact-header-height) + env(safe-area-inset-top, 0px)); left: 0; }
 /* 手机抽屉打开时，横幅要退到内容层后面，不能挡住最上面的导航项。 */
 .compact-nav.drawer-open .banner-container { z-index: 0; }

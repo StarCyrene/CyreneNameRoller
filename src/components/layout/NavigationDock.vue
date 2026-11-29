@@ -19,11 +19,14 @@
       </div>
 
       <div class="dock-items">
-        <router-link v-if="phoneDrawer" to="/sync/receive" class="dock-item" :class="{ active: route.path === '/sync/receive' }"
-          draggable="false" @click="closeSecondaryMenu">
-          <Icon icon="fluent:camera-20-regular" :width="20" class="dock-item-icon" />
-          <span class="dock-item-label">{{ lang === 'en' ? 'Scan to receive' : '扫码接收' }}</span>
-        </router-link>
+        <div v-if="phoneDrawer" class="dock-scan-row">
+          <router-link to="/sync/receive" class="dock-scan-button"
+            :title="lang === 'en' ? 'Scan to receive' : '扫码接收'"
+            :aria-label="lang === 'en' ? 'Scan to receive' : '扫码接收'"
+            draggable="false" @click="closeSecondaryMenu">
+            <Icon icon="fluent:qr-code-20-regular" :width="20" />
+          </router-link>
+        </div>
         <template v-for="item in mainItems" :key="item.id">
           <router-link
             v-if="item.to"
@@ -494,6 +497,17 @@ onBeforeUnmount(() => {
 .dock-toggle:hover { background: var(--bg-hover); }
 .dock-logo-img { flex-shrink: 0; width: 24px; height: 24px; border-radius: 5px; object-fit: cover; }
 .dock-logo-text { min-width: 0; overflow: hidden; color: var(--text-primary); font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.dock-scan-row { display: flex; justify-content: flex-end; padding: 0 4px 4px; }
+.dock-scan-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  color: var(--text-secondary);
+}
+.dock-scan-button:hover, .dock-scan-button.active { color: var(--accent); background: var(--bg-hover); }
 
 .dock-items {
   display: flex;

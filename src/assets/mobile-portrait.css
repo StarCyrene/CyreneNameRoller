@@ -33,6 +33,20 @@
   border-radius: var(--radius-md);
   cursor: pointer;
 }
+.mobile-nav-logo {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 6px;
+  object-fit: contain;
+}
+.mobile-nav-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .mobile-nav button:active { background: var(--bg-hover); }
 .mobile-nav button:focus-visible, .phone-drawer .dock-item:focus-visible {
   outline: 2px solid var(--accent);

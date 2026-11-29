@@ -1,5 +1,7 @@
 <template>
   <div class="plugins-view">
+    <!-- 常驻 DOM 的文件框：Android WebView 对临时 input.click() 不弹选择器。 -->
+    <input ref="cnrpInput" class="cnrp-file-input" type="file" accept=".cnrp,application/octet-stream" @change="onCnrpPicked" />
     <div class="page-header">
       <div>
         <h1 class="page-title"><FluentIcon icon="fluent:plug-connected-24-regular" :width="28" />{{ lang === 'en' ? 'Plugins' : '插件' }}</h1>
@@ -125,6 +127,7 @@ const detailsPermissions = ref([])
 const detailsCapabilities = ref([])
 const detailsOperations = ref([])
 const confirmVisible = ref(false)
+const cnrpInput = ref(null)
 const confirmMode = ref('install')
 const confirmManifest = ref(null)
 const confirmPlugin = ref(null)
@@ -235,9 +238,31 @@ function confirmPluginUninstall(plugin) {
   confirmVisible.value = true
   return new Promise(resolve => { confirmResolver = resolve })
 }
-async function removePlugin(plugin) { if (!await confirmPluginUninstall(plugin)) return; try { await plugins.uninstall(plugin.manifest.id) } catch (error) { showBanner({ message: error.message, icon: 'warning-16-regular', type: 'warning', duration: 8000 }) } }
-async function installCatalogItem(item) { downloading.value = item.id; try { await plugins.downloadPlugin(item, [], confirmPluginInstall); showBanner({ message: `${lang.value === 'en' ? 'Installed' : '已安装'}：${item.name}`, icon: 'checkmark-circle-16-regular', type: 'success', duration: 5000 }) } catch (error) { if (!/取消|cancel/i.test(error.message)) showBanner({ message: error.message, icon: 'warning-16-regular', type: 'warning', duration: 8000 }) } finally { downloading.value = '' } }
-async function importLocal() { const input = document.createElement('input'); input.type = 'file'; input.accept = '.cnrp,application/octet-stream'; input.onchange = async () => { const file = input.files?.[0]; if (!file) return; try { const bytes = new Uint8Array(await file.arrayBuffer()); const inspected = await plugins.inspectPackage(bytes); if (!await confirmPluginInstall({ ...inspected.manifest, signed: inspected.publisherVerified })) return; const installed = await plugins.installPackage(bytes, { origin: 'local' }); showBanner({ message: `${lang.value === 'en' ? 'Installed' : '已安装'}：${installed.manifest.name}`, icon: 'checkmark-circle-16-regular', type: 'success', duration: 5000 }) } catch (error) { showBanner({ message: error.message, icon: 'warning-16-regular', type: 'warning', duration: 8000 }) } }; input.click() }
+function pluginErrorMessage(error, fallback) {
+  const raw = typeof error === 'string' ? error : (error?.message || error?.reason || '')
+  const message = String(raw || '').trim()
+  if (message) return message
+  const detail = error?.code || error?.name || ''
+  console.warn('[plugins] operation failed without a message', error)
+  return `${fallback}${detail ? `（${detail}）` : ''}`
+}
+async function removePlugin(plugin) { if (!await confirmPluginUninstall(plugin)) return; try { await plugins.uninstall(plugin.manifest.id) } catch (error) { showBanner({ message: pluginErrorMessage(error, lang.value === 'en' ? 'Uninstall failed' : '卸载失败'), icon: 'warning-16-regular', type: 'warning', duration: 8000 }) } }
+async function installCatalogItem(item) { downloading.value = item.id; try { await plugins.downloadPlugin(item, [], confirmPluginInstall); showBanner({ message: `${lang.value === 'en' ? 'Installed' : '已安装'}：${item.name}`, icon: 'checkmark-circle-16-regular', type: 'success', duration: 5000 }) } catch (error) { const message = pluginErrorMessage(error, lang.value === 'en' ? 'Install failed' : '插件安装失败'); if (!/取消|cancel/i.test(message)) showBanner({ message, icon: 'warning-16-regular', type: 'warning', duration: 8000 }) } finally { downloading.value = '' } }
+function importLocal() { cnrpInput.value?.click() }
+async function onCnrpPicked(event) {
+  const file = event.target.files?.[0]
+  event.target.value = ''
+  if (!file) return
+  try {
+    const bytes = new Uint8Array(await file.arrayBuffer())
+    const inspected = await plugins.inspectPackage(bytes)
+    if (!await confirmPluginInstall({ ...inspected.manifest, signed: inspected.publisherVerified })) return
+    const installed = await plugins.installPackage(bytes, { origin: 'local' })
+    showBanner({ message: `${lang.value === 'en' ? 'Installed' : '已安装'}：${installed.manifest.name}`, icon: 'checkmark-circle-16-regular', type: 'success', duration: 5000 })
+  } catch (error) {
+    showBanner({ message: pluginErrorMessage(error, lang.value === 'en' ? 'Install failed' : '插件安装失败'), icon: 'warning-16-regular', type: 'warning', duration: 8000 })
+  }
+}
 function openDetails(plugin) { detailsTitle.value = `${plugin.manifest.name} v${plugin.manifest.version}`; detailsReadmeHtml.value = markdownToHtml(plugin.readme); detailsDependencies.value = plugin.manifest.dependencies || []; detailsPermissions.value = plugin.manifest.permissions || []; detailsCapabilities.value = capabilityDetails(plugin.manifest); detailsOperations.value = plugin.manifest.systemOperations || []; showDetails.value = true }
 async function openCatalogDetails(item) { detailsTitle.value = item.name; detailsReadmeHtml.value = markdownToHtml(lang.value === 'en' ? 'Loading README…' : '正在获取 README…'); detailsDependencies.value = item.dependencies || []; detailsPermissions.value = item.permissions || []; detailsCapabilities.value = capabilityDetails(item); detailsOperations.value = item.systemOperations || []; showDetails.value = true; try { const details = await plugins.loadCatalogDetails(item); Object.assign(item, details); detailsTitle.value = `${details.name || item.name} v${details.version || item.version}`; detailsReadmeHtml.value = markdownToHtml(details.readme || details.readmeContent || (lang.value === 'en' ? 'README is not available.' : 'README 暂未提供。')); detailsDependencies.value = details.dependencies || []; detailsPermissions.value = details.permissions || []; detailsCapabilities.value = capabilityDetails(details); detailsOperations.value = details.systemOperations || [] } catch (error) { detailsReadmeHtml.value = markdownToHtml(error.message || String(error)) } }
 function openPluginPage(page) { router.push(`/plugin/${encodeURIComponent(page.pluginId)}/${encodeURIComponent(page.id)}`) }
@@ -246,6 +271,7 @@ onMounted(async () => { await plugins.initialize(); plugins.setBannerHandler(sho
 </script>
 
 <style scoped>
+.cnrp-file-input { display: none; }
 .plugins-view { padding: 32px; max-width: 1180px; margin: 0 auto; }
 .page-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; margin-bottom: 26px; }
 .page-title { margin: 0; display: flex; align-items: center; gap: 10px; color: var(--text-primary); font-size: 26px; }
