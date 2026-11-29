@@ -1284,7 +1284,7 @@ watch(() => settingsStore.settings.fontFamily, (val) => {
 /* Page transitions */
 
 .compact-nav .app-body { flex-direction: column; }
-.compact-nav .app-content { height: auto; width: calc(100% / var(--app-user-scale, 1)); min-width: 0; font-size: 14px; zoom: var(--app-user-scale, 1); }
+.compact-nav .app-content { height: auto; width: 100%; min-width: 0; font-size: 14px; zoom: var(--app-user-scale, 1); }
 .compact-nav .banner-container { top: calc(var(--compact-header-height) + env(safe-area-inset-top, 0px)); left: 0; }
 /* 手机抽屉打开时，横幅要退到内容层后面，不能挡住最上面的导航项。 */
 .compact-nav.drawer-open .banner-container { z-index: 0; }
