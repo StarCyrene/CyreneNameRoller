@@ -105,22 +105,23 @@ async function synthesizeMiMo(settings, text) {
   }
   const messages = []
   if (design) messages.push({ role: 'user', content: style })
-  else if (style) messages.push({ role: 'user', content: style })
-  else if (clone) messages.push({ role: 'user', content: '' })
+  else messages.push({ role: 'user', content: style || '请朗读以下内容' })
   messages.push({ role: 'assistant', content: text.slice(0, 2000) })
-  const audio = { format: 'wav' }
+  const audio = { format: 'mp3' }
   if (!design) audio.voice = voice
   const body = JSON.stringify({
     model,
     messages,
     audio,
+    // MiMo 的 chat-completions TTS 需要显式声明输出模态，缺少时网关可能只回文本。
+    modalities: ['text', 'audio'],
     stream: false
   })
   const result = await ttsRequest({ url: MIMO_ENDPOINT, method: 'POST', headers, body, timeoutMs: 60000 })
   const payload = parseJsonPayload(result)
   const data = payload?.choices?.[0]?.message?.audio?.data
   if (!data) throw new Error('MiMo TTS 没有返回音频数据')
-  return base64ToBlob(data, 'audio/wav')
+  return base64ToBlob(data, 'audio/mpeg')
 }
 
 async function synthesizeOpenAI(settings, text) {

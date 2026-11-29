@@ -2827,6 +2827,11 @@ async fn tts_http_request(request: TtsHttpRequest) -> Result<Value, String> {
     let method = reqwest::Method::from_bytes(method_name.as_bytes())
         .map_err(|_| format!("不支持的请求方法：{}", method_name))?;
     let mut builder = client.request(method, parsed);
+    // 语音服务的响应多是 JSON/base64；某些网关会返回 br/zstd 压缩体，
+    // 显式请求 identity，避免代理层压缩导致 reqwest 读取响应体失败。
+    if !request.headers.keys().any(|key| key.eq_ignore_ascii_case("accept-encoding")) {
+        builder = builder.header(reqwest::header::ACCEPT_ENCODING, "identity");
+    }
     for (key, value) in request.headers {
         if key.is_empty() || key.len() > 64 || value.len() > 8192 {
             continue;

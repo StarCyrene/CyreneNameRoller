@@ -23,7 +23,7 @@ base64 = "0.22"
 hmac = "0.12"
 hex = "0.4"
 sha2 = "0.10"
-reqwest = { version = "0.12", features = ["json", "rustls-tls", "stream"], default-features = false }
+reqwest = { version = "0.12", features = ["json", "rustls-tls", "stream", "gzip", "brotli", "deflate", "zstd"], default-features = false }
 tokio = { version = "1", features = ["time"] }
 
 [target.'cfg(windows)'.dependencies]
