@@ -191,7 +191,7 @@
           </div>
         </div>
       </Transition>
-      <div v-if="isTauri()" class="setting-row"><span class="setting-label">{{ lang === 'en' ? 'Launch at sign-in' : '开机自启动' }}</span><FluentToggle :model-value="settings.autoStart" :aria-label="lang === 'en' ? 'Launch at sign-in' : '开机自启动'" :disabled="autoStartBusy" @update:model-value="onAutoStart" /></div>
+      <div v-if="isDesktop" class="setting-row"><span class="setting-label">{{ lang === 'en' ? 'Launch at sign-in' : '开机自启动' }}</span><FluentToggle :model-value="settings.autoStart" :aria-label="lang === 'en' ? 'Launch at sign-in' : '开机自启动'" :disabled="autoStartBusy" @update:model-value="onAutoStart" /></div>
       <Transition name="toggle-expand">
         <div v-if="isTauri() && settings.autoStart" class="sub-setting">
           <div v-if="isWindows" class="setting-row"><span class="setting-label">{{ lang === 'en' ? 'Startup method' : '启动方式' }}</span><FluentSelect :model-value="settings.autoStartMode" :options="autoStartModeOptions" width="240px" :disabled="autoStartBusy" @update:model-value="onAutoStartModeChange" /></div>
@@ -200,15 +200,15 @@
       </Transition>
       <div class="setting-row uri-setting-row">
         <div class="setting-label-group">
-          <span class="setting-label">{{ isTauri() ? (lang === 'en' ? 'Cyrene URI protocol' : 'Cyrene URI 协议') : (lang === 'en' ? 'One-time URL parameters' : 'URL 一次性参数') }}</span>
-          <span class="setting-desc">{{ isTauri() ? (lang === 'en' ? 'Open the app or navigate directly from an external link' : '允许外部链接呼出程序或直接跳转页面') : (lang === 'en' ? 'Append parameters to the page URL without changing saved settings' : '在页面 URL 后追加参数，不修改已保存设置') }}</span>
+          <span class="setting-label">{{ isDesktop ? (lang === 'en' ? 'Cyrene URI protocol' : 'Cyrene URI 协议') : (lang === 'en' ? 'One-time URL parameters' : 'URL 一次性参数') }}</span>
+          <span class="setting-desc">{{ isDesktop ? (lang === 'en' ? 'Open the app or navigate directly from an external link' : '允许外部链接呼出程序或直接跳转页面') : (lang === 'en' ? 'Append parameters to the page URL without changing saved settings' : '在页面 URL 后追加参数，不修改已保存设置') }}</span>
         </div>
         <div class="uri-setting-actions">
           <FluentButton variant="secondary" size="sm" @click="showUriHelp = true">
             <FluentIcon icon="book-open-16-regular" :width="14" />
             {{ lang === 'en' ? 'Usage guide' : '查看调用方式' }}
           </FluentButton>
-          <FluentToggle v-if="isTauri()" :model-value="settings.uriSchemeEnabled" :aria-label="lang === 'en' ? 'Cyrene URI protocol' : 'Cyrene URI 协议'" :disabled="uriSchemeBusy" @update:model-value="onUriSchemeToggle" />
+          <FluentToggle v-if="isDesktop" :model-value="settings.uriSchemeEnabled" :aria-label="lang === 'en' ? 'Cyrene URI protocol' : 'Cyrene URI 协议'" :disabled="uriSchemeBusy" @update:model-value="onUriSchemeToggle" />
         </div>
       </div>
       <div v-if="isDesktop" class="setting-row">
@@ -542,7 +542,7 @@
       </template>
     </FluentModal>
 
-    <FluentModal v-model="showUriHelp" :title="isTauri() ? (lang === 'en' ? 'Cyrene URI usage' : 'Cyrene URI 调用方式') : (lang === 'en' ? 'One-time URL parameters' : 'URL 一次性参数')" max-width="760px">
+    <FluentModal v-model="showUriHelp" :title="isDesktop ? (lang === 'en' ? 'Cyrene URI usage' : 'Cyrene URI 调用方式') : (lang === 'en' ? 'One-time URL parameters' : 'URL 一次性参数')" max-width="760px">
       <div class="uri-help-body">
         <p class="uri-help-intro">
           {{ isTauri()
@@ -551,7 +551,7 @@
         </p>
 
         <div class="uri-example-block">
-          <div class="uri-example-header"><strong>{{ isTauri() ? (lang === 'en' ? 'Reveal / open' : '呼出或打开') : (lang === 'en' ? 'Open the Roller page' : '打开点名器页面') }}</strong><FluentButton variant="subtle" size="sm" @click="copyUriExample(uriStartExample)"><FluentIcon icon="copy-16-regular" :width="14" />{{ lang === 'en' ? 'Copy' : '复制' }}</FluentButton></div>
+          <div class="uri-example-header"><strong>{{ isDesktop ? (lang === 'en' ? 'Reveal / open' : '呼出或打开') : (lang === 'en' ? 'Open the Roller page' : '打开点名器页面') }}</strong><FluentButton variant="subtle" size="sm" @click="copyUriExample(uriStartExample)"><FluentIcon icon="copy-16-regular" :width="14" />{{ lang === 'en' ? 'Copy' : '复制' }}</FluentButton></div>
           <code>{{ uriStartExample }}</code>
         </div>
         <div class="uri-example-block">
@@ -674,6 +674,7 @@ import { getCoreClient } from '../core/client'
 import { rollerTools } from '../router/rollerTools'
 import { dataBridge } from '../utils/dataBridge'
 import { isTauri, tauriAPI } from '../utils/tauriAPI'
+import { getDesktopPlatform } from '../utils/desktopRuntime'
 import { updateState, checkForUpdates, downloadUpdate, getDownloadUrl } from '../utils/updater'
 import { fetchCompassReleases, formatBytes, COMPASS_GITHUB_URL } from '../utils/compass'
 import { t } from '../utils/i18n'
@@ -729,7 +730,7 @@ const showBanner = inject('banner')
 
 const lang = computed(() => settingsStore.settings.language)
 const settings = computed(() => settingsStore.settings)
-const isDesktop = computed(() => isTauri())
+const isDesktop = computed(() => isTauri() && getDesktopPlatform().desktop)
 const isWindows = computed(() => isWindowsTauri())
 const floatingStyleOptions = computed(() => FLOATING_WINDOW_STYLES.map((value, index) => ({
   value,
@@ -893,18 +894,18 @@ const webUrlBase = computed(() => {
   if (typeof window === 'undefined') return 'https://example.com/'
   return `${window.location.origin}${window.location.pathname}`
 })
-const uriStartExample = computed(() => isTauri() ? 'cyrenenr://start' : `${webUrlBase.value}#/roller`)
+const uriStartExample = computed(() => isDesktop ? 'cyrenenr://start' : `${webUrlBase.value}#/roller`)
 const uriRollerExample = computed(() => isTauri()
   ? 'cyrenenr://page/roller?isEN=0&isGroupMode=0&sex=all&multiMode=1&count=6&noDuplication=0'
   : `${webUrlBase.value}#/roller?isEN=0&isGroupMode=0&sex=all&multiMode=1&count=6&noDuplication=0`)
 const uriHelpRoutes = computed(() => [
-  ...rollerTools.map(tool => ({ id: tool.name, path: (isTauri() ? 'cyrenenr://page' : '#') + tool.fullPath, label: tool.label[lang.value] })),
-  { id: 'lottery', path: isTauri() ? 'cyrenenr://page/lottery' : '#/lottery/draw', label: lang.value === 'en' ? 'Lottery draw' : '奖品抽取' },
-  { id: 'lists', path: isTauri() ? 'cyrenenr://page/lists' : '#/lists', label: lang.value === 'en' ? 'People lists' : '人员名单' },
-  { id: 'records', path: isTauri() ? 'cyrenenr://page/records' : '#/records', label: lang.value === 'en' ? 'Draw records' : '抽取记录' },
-  { id: 'statistics', path: isTauri() ? 'cyrenenr://page/statistics' : '#/statistics', label: lang.value === 'en' ? 'Statistics' : '数据统计' },
-  { id: 'plugins', path: isTauri() ? 'cyrenenr://page/plugins' : '#/plugins', label: lang.value === 'en' ? 'Plugins' : '插件' },
-  { id: 'settings', path: isTauri() ? 'cyrenenr://page/settings' : '#/settings', label: lang.value === 'en' ? 'Settings' : '设置' }
+  ...rollerTools.map(tool => ({ id: tool.name, path: (isDesktop ? 'cyrenenr://page' : '#') + tool.fullPath, label: tool.label[lang.value] })),
+  { id: 'lottery', path: isDesktop ? 'cyrenenr://page/lottery' : '#/lottery/draw', label: lang.value === 'en' ? 'Lottery draw' : '奖品抽取' },
+  { id: 'lists', path: isDesktop ? 'cyrenenr://page/lists' : '#/lists', label: lang.value === 'en' ? 'People lists' : '人员名单' },
+  { id: 'records', path: isDesktop ? 'cyrenenr://page/records' : '#/records', label: lang.value === 'en' ? 'Draw records' : '抽取记录' },
+  { id: 'statistics', path: isDesktop ? 'cyrenenr://page/statistics' : '#/statistics', label: lang.value === 'en' ? 'Statistics' : '数据统计' },
+  { id: 'plugins', path: isDesktop ? 'cyrenenr://page/plugins' : '#/plugins', label: lang.value === 'en' ? 'Plugins' : '插件' },
+  { id: 'settings', path: isDesktop ? 'cyrenenr://page/settings' : '#/settings', label: lang.value === 'en' ? 'Settings' : '设置' }
 ])
 const uriHelpParameters = computed(() => [
   { name: 'isEN', values: '0 / 1', label: lang.value === 'en' ? 'Disable or enable English Mode' : '关闭或开启 English Mode' },

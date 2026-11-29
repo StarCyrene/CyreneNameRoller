@@ -3100,8 +3100,16 @@ async fn check_update() -> Result<serde_json::Value, String> {
 }
 
 #[tauri::command]
-fn open_external(url: String) {
-    #[cfg(target_os = "windows")]
+#[allow(unused_variables)]
+async fn open_external(window: tauri::WebviewWindow, url: String) {
+    #[cfg(target_os = "android")]
+    {
+        let _ = android::android_open_external(&window, url).await;
+        return;
+    }
+    #[allow(unreachable_code)]
+    {
+        #[cfg(target_os = "windows")]
     {
         let _ = shell_execute("open", OsStr::new(&url), None);
     }
@@ -3112,6 +3120,7 @@ fn open_external(url: String) {
     #[cfg(target_os = "linux")]
     {
         let _ = Command::new("xdg-open").arg(&url).spawn();
+    }
     }
 }
 

@@ -69,6 +69,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useSettingsStore } from '../stores/settings'
 import { isTauri, tauriAPI } from '../utils/tauriAPI'
+import { getDesktopPlatform } from '../utils/desktopRuntime'
 
 const settingsStore = useSettingsStore()
 const lang = computed(() => settingsStore.settings.language)
@@ -195,6 +196,12 @@ async function fetchVerified(asset) {
 
 async function downloadAsset(asset) {
   const fileName = asset.name
+
+  // Android 没有桌面端的一键安装命令，直接把浏览器带到 Release 资产。
+  if (isTauri() && getDesktopPlatform().os === 'android') {
+    await tauriAPI.openExternal(asset.browser_download_url)
+    return
+  }
 
   if (isTauri()) {
     try {

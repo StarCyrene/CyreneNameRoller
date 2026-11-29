@@ -70,6 +70,7 @@ export const tauriAPI = {
   async safeModeStatus() { return this.invokeStrict('safe_mode_status', {}) },
   async saveTextFile(content, defaultName, extension = 'json') { return this.invoke('save_text_file', { content, defaultName, extension }) },
   async openTextFile(extension = 'json') { return this.invoke('open_text_file', { extension }) },
+  async saveExportFile(fileName, mime, base64Data) { return this.invoke('save_export_file', { fileName, mime, base64Data }) },
   async readDroppedFile(path) { return this.invokeStrict('read_dropped_file', { path }) },
   async revealFile(path) { return this.invoke('reveal_file', { path }) },
   async exportDataFile() { return this.invoke('export_data_file', {}) },

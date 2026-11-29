@@ -1,6 +1,7 @@
 import { isTauri, tauriAPI } from './tauriAPI.js'
 import { decryptCyreneData, encryptCyreneData } from './cyreneCrypto.js'
-import { emitFileNotice } from './desktopFiles.js'
+import { emitFileNotice, openAppFilePicker } from './desktopFiles.js'
+import { getDesktopPlatform } from './desktopRuntime.js'
 import { idbClear, idbDelete, idbEntries, idbGet, idbSet, isIndexedDbAvailable } from './webStorage.js'
 
 const TAURI_CORE_INPUT_KEYS = new Set(['lists', 'currentListId', 'balance', 'prizes'])
@@ -160,9 +161,21 @@ export const dataBridge = {
   },
 
   async exportData() {
-    if (isTauri()) {
+    const platform = getDesktopPlatform()
+    if (isTauri() && platform.desktop) {
       try {
         const result = await tauriAPI.exportDataFile()
+        return result
+      } catch (error) {
+        return { success: false, error: error.message }
+      }
+    }
+    if (isTauri()) {
+      // Android：写入公共下载目录，WebView 不支持 <a download>。
+      try {
+        const bytes = await dataBridge.exportDataBytes()
+        const result = await tauriAPI.saveExportFile('cyrene-data.cyrene', 'application/octet-stream', bytesToBase64(bytes))
+        if (result?.success) emitFileNotice(`备份已保存：${result.filePath}`, result.filePath)
         return result
       } catch (error) {
         return { success: false, error: error.message }
@@ -200,26 +213,20 @@ export const dataBridge = {
   },
 
   async importData() {
-    if (isTauri()) {
+    const platform = getDesktopPlatform()
+    if (isTauri() && platform.desktop) {
       try {
         const result = await tauriAPI.importDataFile()
         if (result?.success && result.filePath) emitFileNotice(`程序数据已导入：${result.filePath}`, result.filePath)
         return result
       } catch (error) { return { success: false, error: error.message } }
     }
-    return new Promise((resolve) => {
-      const input = document.createElement('input')
-      input.type = 'file'; input.accept = '.cyrene'
-      input.oncancel = () => resolve({ success: false, cancelled: true })
-      input.onchange = async (e) => {
-        const file = e.target.files[0]
-        if (!file) { resolve({ success: false, cancelled: true }); return }
-        try {
-          resolve(await dataBridge.importDataBytes(await file.arrayBuffer()))
-        } catch (error) { resolve({ success: false, error: error.message || 'Parse error' }) }
-      }
-      input.click()
-    })
+    // Android / Web：挂载到文档的系统文件选择器，导入后走同一条解密链路。
+    const picked = await openAppFilePicker('.cyrene')
+    if (!picked.success) return picked
+    try {
+      return await dataBridge.importDataBytes(await picked.file.arrayBuffer())
+    } catch (error) { return { success: false, error: error.message || 'Parse error' } }
   },
 
   async importDataBytes(input) {
