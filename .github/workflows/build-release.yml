@@ -152,10 +152,11 @@ jobs:
         run: |
           TAG="v${{ steps.version.outputs.version }}"
           cd assets
-          if [ -f app-universal-debug.apk ]; then
-            mv app-universal-debug.apk "CyreneNameRoller_${{ steps.version.outputs.version }}_android_universal.apk"
+          APK=$(find . -type f -name 'app-universal-debug.apk' | head -1)
+          if [ -n "$APK" ]; then
+            mv "$APK" "CyreneNameRoller_${{ steps.version.outputs.version }}_android_universal.apk"
           fi
-          ASSETS=$(ls -1 | tr '\n' ' ')
+          ASSETS=$(find . -maxdepth 1 -type f -printf '%f\n' | tr '\n' ' ')
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "==> Release $TAG exists, updating assets and appending changelog"
             gh release upload "$TAG" $ASSETS --clobber
