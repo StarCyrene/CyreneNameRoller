@@ -1,4 +1,4 @@
-import { isTauri, tauriAPI } from '../tauriAPI'
+import { isTauri, tauriAPI } from '../tauriAPI.js'
 
 /**
  * 统一的 TTS 网络请求出口。

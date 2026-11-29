@@ -15,6 +15,7 @@ import { normalizeAutoStopDuration } from '../utils/autoStop.mjs'
 import { normalizePointerDrawingSpeed } from '../utils/pointerDrawingPreferences.mjs'
 import { normalizeSettingsLocale, selectInterfaceLanguage } from '../utils/settingsLocale.mjs'
 import { normalizeTtsSettings } from '../utils/tts/preferences'
+import { DEFAULT_TTS_TEMPLATE, LEGACY_TTS_TEMPLATE } from '../utils/tts/catalog'
 
 const DEFAULT_SETTINGS = {
   recordCounts: true,
@@ -75,9 +76,10 @@ const DEFAULT_SETTINGS = {
   newMemberCountMode: 'midpoint',
   ttsEnabled: false,
   ttsProvider: 'edge',
-  ttsTemplate: '请 {names}',
+  ttsTemplate: DEFAULT_TTS_TEMPLATE,
   ttsRate: 0,
   ttsVolume: 100,
+  ttsCacheEnabled: true,
   ttsEdgeVoice: 'zh-CN-XiaoxiaoNeural',
   ttsQwenApiKey: '',
   ttsQwenModel: 'qwen3-tts-flash',
@@ -116,6 +118,11 @@ export const useSettingsStore = defineStore('settings', () => {
         settings.value.pointerDrawingSpeed = normalizePointerDrawingSpeed(settings.value.pointerDrawingSpeed)
         settings.value.pointerHideWorkerPointers = settings.value.pointerHideWorkerPointers === true
         Object.assign(settings.value, normalizeTtsSettings(settings.value))
+        // 默认播报模板换过说法，仍停在上版默认值的设置跟着升级，自定义过的不动。
+        if (settings.value.ttsTemplate === LEGACY_TTS_TEMPLATE) {
+          settings.value.ttsTemplate = DEFAULT_TTS_TEMPLATE
+          save()
+        }
         darkMode.value = !!saved.darkMode
 
         if (!saved.uiScaleVersion || saved.uiScaleVersion < 2) {

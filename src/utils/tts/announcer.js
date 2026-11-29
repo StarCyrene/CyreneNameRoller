@@ -24,6 +24,16 @@ export function installTtsAnnouncer() {
     if (!names.length) return
     const text = buildAnnouncementText(settings.ttsTemplate, names)
     if (!text) return
-    ttsService.speak(text, settings)
+    if (names.length === 1) {
+      ttsService.speak(text, settings)
+      return
+    }
+    // 多人时：若每个人的单独播报都存在本地，就一条条播放，省掉联网合成
+    const perName = names.map(name => buildAnnouncementText(settings.ttsTemplate, [name]))
+    ttsService.hasAll(perName, settings).then(all => {
+      if (!settingsStore.settings.ttsEnabled) return
+      if (all) ttsService.speakTexts(perName, settings)
+      else ttsService.speak(text, settings)
+    })
   })
 }

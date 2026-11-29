@@ -90,7 +90,8 @@ export const MIMO_VOICES = [
   { value: 'Dean', label: 'Dean · 英文男声' }
 ]
 
-export const DEFAULT_TTS_TEMPLATE = '请 {names}'
+export const DEFAULT_TTS_TEMPLATE = '请 {names} 同学回答'
+export const LEGACY_TTS_TEMPLATE = '请 {names}'
 
 export function providerMeta(id) {
   return TTS_PROVIDERS.find(provider => provider.id === id) || TTS_PROVIDERS[0]

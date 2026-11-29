@@ -20,6 +20,7 @@ export function normalizeTtsSettings(saved = {}) {
     ttsTemplate: text(saved.ttsTemplate, DEFAULT_TTS_TEMPLATE) || DEFAULT_TTS_TEMPLATE,
     ttsRate: number(saved.ttsRate, -50, 100, 0),
     ttsVolume: number(saved.ttsVolume, 0, 100, 100),
+    ttsCacheEnabled: saved.ttsCacheEnabled !== false,
     ttsEdgeVoice: text(saved.ttsEdgeVoice, 'zh-CN-XiaoxiaoNeural') || 'zh-CN-XiaoxiaoNeural',
     ttsQwenApiKey: text(saved.ttsQwenApiKey, ''),
     ttsQwenModel: text(saved.ttsQwenModel, 'qwen3-tts-flash') || 'qwen3-tts-flash',

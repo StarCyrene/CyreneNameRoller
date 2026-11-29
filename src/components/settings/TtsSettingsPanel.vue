@@ -33,16 +33,6 @@
           />
         </div>
 
-        <div class="provider-note">
-          <div class="provider-note-text">
-            <strong>{{ currentProvider.name }}</strong>
-            <span>{{ currentProvider.description[lang === 'en' ? 'en' : 'zh'] }}</span>
-          </div>
-          <FluentButton variant="subtle" size="sm" @click="openExternal(currentProvider.doc)">
-            {{ lang === 'en' ? 'Docs' : '接口文档' }}
-          </FluentButton>
-        </div>
-
         <!-- Edge TTS -->
         <template v-if="settings.ttsProvider === 'edge'">
           <div class="setting-row">
@@ -258,6 +248,48 @@
           />
         </div>
 
+        <div class="setting-row">
+          <div class="setting-label-group">
+            <span class="setting-label">{{ lang === 'en' ? 'Local audio cache' : '本地音频缓存' }}</span>
+            <span class="setting-desc">
+              {{ lang === 'en'
+                ? 'Play the cached clip first; only fall back to the service on a miss.'
+                : '抽中时先播本地音频，没有才联网合成；关掉则每次都联网。' }}
+            </span>
+          </div>
+          <FluentToggle
+            :model-value="settings.ttsCacheEnabled"
+            :aria-label="lang === 'en' ? 'Local audio cache' : '本地音频缓存'"
+            @update:model-value="update('ttsCacheEnabled', $event)"
+          />
+        </div>
+
+        <div class="cache-block">
+          <div class="cache-head">
+            <div class="cache-info">
+              <span class="cache-stat">{{ cacheStatText }}</span>
+              <span class="cache-sub">{{ targetCountText }}</span>
+            </div>
+            <div class="cache-actions">
+              <FluentButton v-if="!cacheState.running" variant="secondary" size="sm" @click="cacheAll">
+                <FluentIcon icon="arrow-download-16-regular" :width="14" />
+                {{ lang === 'en' ? 'Cache all' : '一键缓存全部' }}
+              </FluentButton>
+              <FluentButton v-else variant="subtle" size="sm" @click="cancelCache">
+                {{ lang === 'en' ? 'Cancel' : '取消' }}
+              </FluentButton>
+              <FluentButton v-if="!cacheState.running && stats.count" variant="subtle" size="sm" @click="clearCachedAudio">
+                {{ lang === 'en' ? 'Clear' : '清空' }}
+              </FluentButton>
+            </div>
+          </div>
+          <div v-if="cacheState.running" class="cache-progress">
+            <div class="cache-bar"><span :style="{ width: `${progressPercent}%` }"></span></div>
+            <span class="cache-progress-text">{{ cacheState.done }} / {{ cacheState.total }}</span>
+          </div>
+          <p v-if="cacheState.message" :class="['cache-message', { error: cacheState.error }]">{{ cacheState.message }}</p>
+        </div>
+
         <div class="preview-row">
           <div class="preview-info">
             <span class="preview-text">{{ previewText }}</span>
@@ -283,8 +315,8 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useSettingsStore } from '../../stores/settings'
 import { useNamesStore } from '../../stores/names'
 import { isTauri, tauriAPI } from '../../utils/tauriAPI'
-import { openExternal } from '../../utils/openExternal'
 import { ttsService } from '../../utils/tts/service'
+import { formatCacheSize } from '../../utils/tts/audioCache'
 import {
   COSY_MODELS,
   COSY_VOICES,
@@ -293,8 +325,7 @@ import {
   QWEN_MODELS,
   QWEN_VOICES,
   TTS_PROVIDERS,
-  buildAnnouncementText,
-  providerMeta
+  buildAnnouncementText
 } from '../../utils/tts/catalog'
 
 const settingsStore = useSettingsStore()
@@ -305,7 +336,6 @@ const lang = computed(() => settingsStore.settings.language)
 const update = (key, value) => settingsStore.update(key, value)
 
 const providerOptions = TTS_PROVIDERS.map(provider => ({ value: provider.id, label: provider.name }))
-const currentProvider = computed(() => providerMeta(settings.value.ttsProvider))
 const mimoModeOptions = computed(() => [
   { value: 'preset', label: lang.value === 'en' ? 'Preset voices' : '预置音色' },
   { value: 'clone', label: lang.value === 'en' ? 'Voice cloning' : '音色克隆' }
@@ -365,15 +395,95 @@ const statusText = computed(() => {
 })
 
 async function preview() {
-  commitKey('template')
-  commitKey('qwen')
-  commitKey('qwenVoice')
-  commitKey('cosy')
-  commitKey('cosyVoice')
-  commitKey('cosyBase')
-  commitKey('mimo')
-  commitKey('mimoStyle')
+  commitTtsDrafts()
   await ttsService.preview(previewText.value, settings.value).catch(() => {})
+}
+
+function commitTtsDrafts() {
+  for (const name of Object.keys(draftMap)) commitKey(name)
+}
+
+const stats = reactive({ count: 0, bytes: 0 })
+const cacheState = reactive({ running: false, done: 0, total: 0, failed: 0, message: '', error: false })
+const progressPercent = computed(() => cacheState.total ? Math.round(cacheState.done / cacheState.total * 100) : 0)
+const cacheStatText = computed(() => stats.count
+  ? (lang.value === 'en' ? `${stats.count} clips · ${formatCacheSize(stats.bytes)}` : `已缓存 ${stats.count} 条 · ${formatCacheSize(stats.bytes)}`)
+  : (lang.value === 'en' ? 'No cached audio yet' : '还没有缓存音频'))
+
+const cacheTargets = computed(() => {
+  const names = []
+  for (const person of namesStore.currentNames || []) if (person?.cn) names.push(person.cn)
+  for (const group of namesStore.currentList?.groups || []) if (group?.name) names.push(group.name)
+  return [...new Set(names)]
+})
+const targetCountText = computed(() => {
+  const people = (namesStore.currentNames || []).filter(person => person?.cn).length
+  const groups = (namesStore.currentList?.groups || []).filter(group => group?.name).length
+  if (!people && !groups) return lang.value === 'en' ? 'This list has no names yet' : '当前名单里还没有名字'
+  return lang.value === 'en'
+    ? `${people} people${groups ? ` + ${groups} groups` : ''} in this list`
+    : `当前名单 ${people} 人${groups ? ` + ${groups} 个小组` : ''}`
+})
+
+async function refreshStats() {
+  const result = await ttsService.cacheStats()
+  stats.count = result.count
+  stats.bytes = result.bytes
+}
+refreshStats()
+
+async function cacheAll() {
+  commitTtsDrafts()
+  const texts = cacheTargets.value.map(name => buildAnnouncementText(settings.value.ttsTemplate, [name])).filter(Boolean)
+  if (!texts.length) {
+    cacheState.error = true
+    cacheState.message = lang.value === 'en' ? 'Nothing to cache in this list.' : '当前名单里没有可缓存的名字。'
+    return
+  }
+  cacheState.running = true
+  cacheState.done = 0
+  cacheState.total = texts.length
+  cacheState.failed = 0
+  cacheState.message = ''
+  cacheState.error = false
+  try {
+    const result = await ttsService.prefetch(texts, settings.value, {
+      onProgress: progress => {
+        cacheState.done = progress.done
+        cacheState.total = progress.total
+        cacheState.failed = progress.failed
+      }
+    })
+    if (result.cancelled) {
+      cacheState.message = lang.value === 'en'
+        ? `Cancelled at ${cacheState.done}/${result.total}`
+        : `已取消，完成 ${cacheState.done}/${result.total} 条`
+      cacheState.error = false
+    } else if (result.failed) {
+      cacheState.error = true
+      cacheState.message = lang.value === 'en'
+        ? `${result.failed} of ${result.total} failed: ${result.error}`
+        : `${result.total} 条里有 ${result.failed} 条失败：${result.error}`
+    } else {
+      cacheState.message = lang.value === 'en'
+        ? `Ready: ${result.total} clips (${result.generated} new, ${result.cached} already cached)`
+        : `已就绪：共 ${result.total} 条（新生成 ${result.generated}，命中 ${result.cached}）`
+    }
+  } finally {
+    cacheState.running = false
+    await refreshStats()
+  }
+}
+
+function cancelCache() {
+  ttsService.stopPrefetch()
+}
+
+async function clearCachedAudio() {
+  await ttsService.clearAudioCache()
+  await refreshStats()
+  cacheState.error = false
+  cacheState.message = lang.value === 'en' ? 'Cached audio cleared.' : '本地音频缓存已清空。'
 }
 
 const fileInput = ref(null)
@@ -447,14 +557,6 @@ async function clearSample() {
 .setting-desc { font-size: 12px; color: var(--text-muted); }
 .sub-setting { padding-left: 16px; border-left: 2px solid var(--accent-200); margin-left: 0; }
 .tts-body { display: flex; flex-direction: column; }
-.provider-note {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  margin: 4px 0 8px; padding: 10px 12px; border-radius: var(--radius-sm);
-  background: var(--bg-subtle); border: 1px solid var(--border-subtle);
-}
-.provider-note-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.provider-note-text strong { font-size: 13px; color: var(--text-primary); }
-.provider-note-text span { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
 .tts-hint { margin: 2px 0 6px; font-size: 12px; color: var(--text-muted); line-height: 1.55; }
 .tts-secret-input { width: 260px; }
 .tts-text-input { width: 260px; }
@@ -464,6 +566,22 @@ async function clearSample() {
 .clone-block { padding: 4px 0; }
 .clone-actions { display: flex; align-items: center; gap: 8px; }
 .hidden-file { display: none; }
+.cache-block {
+  margin: 6px 0 2px; padding: 10px 12px;
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+}
+.cache-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cache-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cache-stat { font-size: 13px; color: var(--text-primary); }
+.cache-sub { font-size: 12px; color: var(--text-muted); }
+.cache-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.cache-progress { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.cache-bar { flex: 1; height: 6px; border-radius: 999px; background: var(--border-default); overflow: hidden; }
+.cache-bar span { display: block; height: 100%; background: var(--accent); transition: width 0.2s ease; }
+.cache-progress-text { font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.cache-message { margin: 8px 0 0; font-size: 12px; line-height: 1.5; color: var(--text-muted); }
+.cache-message.error { color: var(--danger, #c42b1c); }
 .preview-row {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-default);

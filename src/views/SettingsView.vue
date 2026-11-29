@@ -1,8 +1,8 @@
 <template>
   <div class="settings-view">
     <h1 class="page-title">
-      <FluentIcon icon="settings-24-regular" :width="28" />
-      {{ t('settings', lang) }}
+      <FluentIcon :icon="pageTitleIcon" :width="28" />
+      {{ pageTitle }}
     </h1>
 
     <!-- 基本设置 -->
@@ -713,7 +713,7 @@ import { isWindowsTauri } from '../utils/desktopRuntime.js'
 import FloatingImageCropper from '../components/FloatingImageCropper.vue'
 import TtsSettingsPanel from '../components/settings/TtsSettingsPanel.vue'
 
-defineProps({
+const props = defineProps({
   section: { type: String, default: 'general' }
 })
 
@@ -725,6 +725,22 @@ const coreClient = getCoreClient()
 const showBanner = inject('banner')
 
 const lang = computed(() => settingsStore.settings.language)
+const section = computed(() => props.section)
+// 顶栏标题跟随当前分组，沿用左侧导航的名称
+const pageTitle = computed(() => {
+  if (section.value === 'appearance') return lang.value === 'en' ? 'Appearance' : '外观'
+  if (section.value === 'features') return lang.value === 'en' ? 'Features' : '功能'
+  if (section.value === 'tts') return lang.value === 'en' ? 'Voice' : '语音'
+  if (section.value === 'data') return lang.value === 'en' ? 'Data' : '数据'
+  return lang.value === 'en' ? 'General' : '基本'
+})
+const pageTitleIcon = computed(() => {
+  if (section.value === 'appearance') return 'color-24-regular'
+  if (section.value === 'features') return 'play-24-regular'
+  if (section.value === 'tts') return 'megaphone-24-regular'
+  if (section.value === 'data') return 'database-24-regular'
+  return 'options-24-regular'
+})
 const settings = computed(() => settingsStore.settings)
 const isDesktop = computed(() => isTauri())
 const isWindows = computed(() => isWindowsTauri())
