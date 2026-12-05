@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { i18nCatalogPlugin } from './scripts/i18n-catalog.mjs'
 
 const projectRoot = dirname(fileURLToPath(import.meta.url))
+const isTauriBuild = Boolean(process.env.TAURI_ENV_PLATFORM || process.env.TAURI_ENV_TARGET_TRIPLE || process.env.TAURI_ENV_DEBUG)
 
 function collectSourceFiles(directory, files = []) {
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
@@ -72,7 +73,7 @@ try {
 }
 
 export default defineConfig({
-  base: './',
+  base: isTauriBuild ? './' : '/',
   plugins: [fluentIconSubset(), vue(), i18nCatalogPlugin(projectRoot)],
   css: {
     postcss: {

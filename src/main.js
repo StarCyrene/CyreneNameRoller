@@ -46,7 +46,7 @@ async function configureServiceWorker() {
     sessionStorage.removeItem(reloadKey)
     return
   }
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}), { once: true })
+  window.addEventListener('load', () => navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js').catch(() => {}), { once: true })
 }
 
 async function bootstrap() {

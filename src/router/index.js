@@ -1,5 +1,27 @@
-import { createRouter, createWebHashHistory } from 'vue-router'
+import { createRouter, createWebHashHistory, createWebHistory } from 'vue-router'
 import { rollerRoutes } from './rollerTools'
+import { parseWebHash } from '../utils/uriNavigation.js'
+
+const isTauriRuntime = typeof window !== 'undefined' && Boolean(window.__TAURI_INTERNALS__)
+
+// 旧网页链接是 #/roller 形式；在网页端启动时换成标准路径，保留查询与内层片段。
+function migrateLegacyHashLocation() {
+  if (isTauriRuntime || typeof window === 'undefined') return
+  const hash = window.location.hash
+  if (!hash.startsWith('#/')) return
+  const raw = hash.slice(1)
+  const [pathAndQuery, ...fragments] = raw.split('#')
+  const [rawPath, query = ''] = pathAndQuery.split('?')
+  let path = rawPath || '/roller'
+  try {
+    const parsed = parseWebHash(hash)
+    if (parsed?.route) path = parsed.route
+  } catch {}
+  const target = path + (query ? '?' + query : '') + (fragments.length ? '#' + fragments.join('#') : '')
+  window.history.replaceState(null, '', target)
+}
+
+migrateLegacyHashLocation()
 
 const routes = [
   { path: '/', redirect: '/roller', meta: { order: 0 } },
@@ -50,7 +72,9 @@ const routes = [
 ]
 
 const router = createRouter({
-  history: createWebHashHistory(),
+  // 桌面端保持 hash，避免 tauri:// 自定义协议下的深路径刷新问题；
+  // 网页端使用标准 History 路由，由 Cloudflare Pages 的 _redirects 提供 SPA 回退。
+  history: isTauriRuntime ? createWebHashHistory() : createWebHistory(import.meta.env.BASE_URL),
   routes
 })
 
