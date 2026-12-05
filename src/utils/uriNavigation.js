@@ -111,7 +111,10 @@ export function parseWebHash(hash = globalThis.location?.hash || '') {
   const normalized = hash.startsWith('#') ? hash.slice(1) : hash
   if (!normalized.startsWith('/')) return null
   const [path, query = ''] = normalized.split('#', 1)[0].split('?', 2)
-  const page = path === '/card' ? 'card' : Object.entries(PAGE_ALIASES).find(([, route]) => route === path)?.[0]
+  const key = path.replace(/^\/+/, '')
+  const page = PAGE_ALIASES[key]
+    ? key
+    : (path === '/card' ? 'card' : Object.entries(PAGE_ALIASES).find(([, route]) => route === path)?.[0])
   if (!page) return null
   return createNavigation(page, new URLSearchParams(query), 'web-hash')
 }

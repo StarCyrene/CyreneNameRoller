@@ -52,6 +52,9 @@ test('tool links and legacy Card shortcuts open the selected tool without starti
     }
   }
   assert.equal(parseCyreneUri('cyrenenr://page/card?count=6').route, '/roller/card')
+  assert.equal(parseWebHash('#/lottery?count=6').route, '/lottery/draw')
+  assert.equal(parseWebHash('#/cards').route, '/roller/card')
+  assert.equal(parseWebHash('#/roller?count=6').route, '/roller')
   assert.equal(parseWebHash('#/card?count=6#deck').route, '/roller/card')
   assert.equal(parseWebHash('#/card#deck').route, '/roller/card')
 })
