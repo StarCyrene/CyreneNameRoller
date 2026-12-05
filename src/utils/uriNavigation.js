@@ -33,6 +33,11 @@ function parseBoolean(value) {
   return undefined
 }
 
+function parseFullscreenMode(searchParams) {
+  const raw = (searchParams.get('Mode') || searchParams.get('mode') || '').toLowerCase()
+  return raw === 'full' || raw === 'fullscreen'
+}
+
 function normalizeSex(value) {
   return ['all', 'male', 'female'].includes(value) ? value : undefined
 }
@@ -63,6 +68,7 @@ function createNavigation(path, searchParams, source) {
     source,
     route,
     roller,
+    ...(parseFullscreenMode(searchParams) ? { fullscreen: true } : {}),
     autoStart: route === '/roller' && Object.keys(roller).length > 0
   }
 }

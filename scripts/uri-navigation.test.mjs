@@ -96,3 +96,13 @@ test('invalid schemes, pages and parameter values are rejected safely', () => {
   assert.deepEqual(parseCyreneUri('cyrenenr://page/roller?sex=other&count=-4').roller, { count: 1 })
   assert.equal(parseCyreneUri('cyrenenr://page/roller?unknown=1').autoStart, false)
 })
+
+test('Mode=full is a one-shot fullscreen request and does not disturb Roller params', () => {
+  const uri = parseCyreneUri('cyrenenr://page/roller?Mode=full&count=3&multiMode=1')
+  assert.equal(uri.fullscreen, true)
+  assert.equal(uri.autoStart, true)
+  assert.equal(uri.roller.count, 3)
+  assert.equal(parseCyreneUri('cyrenenr://page/roller').fullscreen, undefined)
+  assert.equal(parseWebHash('#/roller?mode=full').fullscreen, true)
+  assert.equal(parseWebHash('#/roller?mode=windowed').fullscreen, undefined)
+})

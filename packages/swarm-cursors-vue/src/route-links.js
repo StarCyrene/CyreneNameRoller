@@ -7,8 +7,11 @@ export function trackLinkNavigation(router) {
   const onPointerDown = event => { lastPointerType = event.pointerType; };
   const onClick = event => {
     // Enter and assistive activation can dispatch a click without pointerdown.
+    // Touch/pen taps also deserve the route drawing: a pure touchscreen has no
+    // mouse, and its click is still a user-initiated navigation.
     const pointer = event.pointerType || (event.detail > 0 ? lastPointerType : undefined);
-    if ((pointer && pointer !== "mouse") || event.sourceCapabilities?.firesTouchEvents ||
+    const isPointerNavigation = !pointer || pointer === "mouse" || pointer === "touch" || pointer === "pen";
+    if (!isPointerNavigation ||
         event.button !== 0 || event.defaultPrevented ||
         event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const link = event.composedPath().find(node => node.matches?.("a[href]"));

@@ -45,8 +45,23 @@ async function prepareTauriMainWindowShow() {
   await tauriAPI.showMainWindow()
 }
 
+async function ensureFullscreenWindow() {
+  if (!getDesktopPlatform().desktop) {
+    if (!document.fullscreenElement) await document.documentElement.requestFullscreen().catch(() => {})
+    return
+  }
+  try {
+    const { getCurrentWindow } = await import('@tauri-apps/api/window')
+    const win = getCurrentWindow()
+    // 已经在全屏就什么都不做；重复 setFullscreen 会让 Windows 重排窗口。
+    if (await win.isFullscreen().catch(() => false)) return
+    await win.setFullscreen(true).catch(() => {})
+  } catch {}
+}
+
 async function applyNavigation(navigation) {
   if (!navigation) return false
+  if (navigation.fullscreen) await ensureFullscreenWindow()
   if (navigation.route && router.currentRoute.value.path !== navigation.route) {
     await router.push(navigation.route)
   }

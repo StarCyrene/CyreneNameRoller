@@ -23,6 +23,82 @@ use tauri_plugin_dialog::DialogExt;
 
 mod core_state;
 mod core_algorithm;
+
+#[cfg(target_os = "windows")]
+mod win_priority {
+    use std::collections::{HashMap, HashSet};
+    use windows_sys::Win32::Foundation::{CloseHandle, INVALID_HANDLE_VALUE};
+    use windows_sys::Win32::System::Diagnostics::ToolHelp::{
+        CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W,
+        TH32CS_SNAPPROCESS,
+    };
+    use windows_sys::Win32::System::Threading::{
+        GetCurrentProcess, GetCurrentProcessId, OpenProcess, SetPriorityClass, HIGH_PRIORITY_CLASS,
+        PROCESS_SET_INFORMATION,
+    };
+
+    /// 把当前进程与所有 WebView2 子孙进程提到 HIGH，缓解老机器冷启动卡顿。
+    pub fn boost_tree() {
+        unsafe {
+            if SetPriorityClass(GetCurrentProcess(), HIGH_PRIORITY_CLASS) == 0 {
+                eprintln!("[priority] 当前进程提权失败：{}", std::io::Error::last_os_error());
+            }
+            let snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+            if snapshot == INVALID_HANDLE_VALUE {
+                return;
+            }
+            let mut entry: PROCESSENTRY32W = std::mem::zeroed();
+            entry.dwSize = std::mem::size_of::<PROCESSENTRY32W>() as u32;
+            let mut parents: HashMap<u32, u32> = HashMap::new();
+            let mut names: HashMap<u32, String> = HashMap::new();
+            if Process32FirstW(snapshot, &mut entry) != 0 {
+                loop {
+                    parents.insert(entry.th32ProcessID, entry.th32ParentProcessID);
+                    names.insert(
+                        entry.th32ProcessID,
+                        String::from_utf16_lossy(&entry.szExeFile)
+                            .trim_end_matches('\0')
+                            .to_ascii_lowercase(),
+                    );
+                    if Process32NextW(snapshot, &mut entry) == 0 {
+                        break;
+                    }
+                }
+            }
+            CloseHandle(snapshot);
+
+            let root = GetCurrentProcessId();
+            let mut queue = vec![root];
+            let mut seen: HashSet<u32> = HashSet::from([root]);
+            let mut index = 0;
+            while index < queue.len() {
+                let parent = queue[index];
+                index += 1;
+                for (&pid, &ppid) in parents.iter() {
+                    if ppid == parent && seen.insert(pid) {
+                        queue.push(pid);
+                    }
+                }
+            }
+            for pid in queue.into_iter().skip(1) {
+                let Some(name) = names.get(&pid) else { continue };
+                if !name.starts_with("msedgewebview2") {
+                    continue;
+                }
+                let handle = OpenProcess(PROCESS_SET_INFORMATION, 0, pid);
+                if handle.is_null() {
+                    eprintln!("[priority] 无法打开 WebView2 进程 {pid}：{}", std::io::Error::last_os_error());
+                } else {
+                    if SetPriorityClass(handle, HIGH_PRIORITY_CLASS) == 0 {
+                        eprintln!("[priority] WebView2 进程 {pid} 提权失败：{}", std::io::Error::last_os_error());
+                    }
+                    CloseHandle(handle);
+                }
+            }
+        }
+    }
+}
+
 #[cfg(target_os = "android")]
 mod android;
 #[cfg(target_os = "android")]
@@ -4060,8 +4136,14 @@ fn main_window_ready(app: tauri::AppHandle) -> Result<bool, String> {
 #[cfg(desktop)]
 fn show_main_window_now(app: &tauri::AppHandle) -> Result<(), String> {
     if let Some(window) = app.get_webview_window("main") {
-        window.unminimize().map_err(|error| error.to_string())?;
-        ensure_main_window_size(app);
+        // 只有真的最小化时才还原。对最大化/全屏窗口调用 unminimize 会触发
+        // Windows 的 SW_RESTORE，把窗口还原到错误坐标，导致标题栏跑到屏幕外。
+        if window.is_minimized().unwrap_or(false) {
+            window.unminimize().map_err(|error| error.to_string())?;
+        }
+        if !window.is_maximized().unwrap_or(false) && !window.is_fullscreen().unwrap_or(false) {
+            ensure_main_window_size(app);
+        }
         window.show().map_err(|error| error.to_string())?;
         window.set_focus().map_err(|error| error.to_string())?;
     }
@@ -4161,10 +4243,10 @@ pub fn run() {
         .setup(move |app| {
             #[cfg(target_os = "windows")]
             {
-                use windows_sys::Win32::System::Threading::{GetCurrentProcess, GetCurrentThread, SetPriorityClass, SetThreadPriority, SetProcessInformation, ProcessPowerThrottling, PROCESS_POWER_THROTTLING_STATE, PROCESS_POWER_THROTTLING_CURRENT_VERSION, PROCESS_POWER_THROTTLING_EXECUTION_SPEED, ABOVE_NORMAL_PRIORITY_CLASS, THREAD_PRIORITY_ABOVE_NORMAL};
+                use windows_sys::Win32::System::Threading::{GetCurrentProcess, GetCurrentThread, SetPriorityClass, SetThreadPriority, SetProcessInformation, ProcessPowerThrottling, PROCESS_POWER_THROTTLING_STATE, PROCESS_POWER_THROTTLING_CURRENT_VERSION, PROCESS_POWER_THROTTLING_EXECUTION_SPEED, HIGH_PRIORITY_CLASS, THREAD_PRIORITY_HIGHEST};
                 unsafe {
-                    SetPriorityClass(GetCurrentProcess(), ABOVE_NORMAL_PRIORITY_CLASS);
-                    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+                    SetPriorityClass(GetCurrentProcess(), HIGH_PRIORITY_CLASS);
+                    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
                     let throttling = PROCESS_POWER_THROTTLING_STATE {
                         Version: PROCESS_POWER_THROTTLING_CURRENT_VERSION,
                         ControlMask: PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
@@ -4172,6 +4254,15 @@ pub fn run() {
                     };
                     SetProcessInformation(GetCurrentProcess(), ProcessPowerThrottling, &throttling as *const _ as *const std::ffi::c_void, std::mem::size_of::<PROCESS_POWER_THROTTLING_STATE>() as u32);
                 }
+                // WebView2 的渲染/GPU 进程是独立子进程，启动后再补提一轮；
+                // 冷启动 30 秒内每 1.5 秒复查一次，覆盖新建的渲染进程。
+                win_priority::boost_tree();
+                std::thread::spawn(|| {
+                    for _ in 0..20 {
+                        std::thread::sleep(std::time::Duration::from_millis(1500));
+                        win_priority::boost_tree();
+                    }
+                });
             }
 
             let safe_mode_path = app.path().app_config_dir()?.join("safemode.json");

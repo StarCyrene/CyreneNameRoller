@@ -4373,6 +4373,13 @@ import { ARROW as ARROW_D, arrowArtwork } from "./arrow.js";
       on(window, "pointermove", (e) => {
         this.engine.mouse = { x: e.clientX, y: e.clientY };
       }, { passive: true });
+      // A touch tap has no pointermove before its click; record the down point
+      // so route drawing still has a real origin on pure touchscreens.
+      on(window, "pointerdown", (e) => {
+        if (e.pointerType === "touch" || e.pointerType === "pen") {
+          this.engine.mouse = { x: e.clientX, y: e.clientY };
+        }
+      }, { passive: true });
       on(document.documentElement, "pointerleave", () => {
         this.engine.mouse = null;
       });

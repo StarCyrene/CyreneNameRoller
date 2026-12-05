@@ -66,7 +66,22 @@ async function startNativeDrag(e) {
   if (!isTauri() || e.button !== 0) return
   try {
     const { getCurrentWindow } = await import('@tauri-apps/api/window')
-    await getCurrentWindow().startDragging()
+    const win = getCurrentWindow()
+    // 全屏/最大化时先退出对应状态，再交给系统拖动；否则 startDragging 会被
+    // Windows 忽略，表现为标题栏完全拖不动。
+    const [fullscreen, maximized] = await Promise.all([
+      win.isFullscreen().catch(() => false),
+      win.isMaximized().catch(() => false)
+    ])
+    const domFullscreen = !!document.fullscreenElement
+    if (domFullscreen) await document.exitFullscreen().catch(() => {})
+    if (fullscreen) await win.setFullscreen(false).catch(() => {})
+    if (maximized) await win.unmaximize().catch(() => {})
+    // 等窗口状态切换完成一帧，再发起原生拖动，否则拖拽会被丢掉。
+    if (fullscreen || maximized || domFullscreen) {
+      await new Promise(resolve => setTimeout(resolve, 80))
+    }
+    await win.startDragging()
   } catch {}
 }
 async function startNoticeAnimation() {
