@@ -105,5 +105,5 @@ test('Web deployment recovers from stale chunks without precaching missing asset
   assert.match(main, /registration\.scope\.startsWith\(appScope\)/)
   assert.match(main, /navigator\.serviceWorker\.controller/)
   assert.match(main, /cyrene:dev-sw-detach-reload/)
-  assert.match(main, /navigator\.serviceWorker\.register\('\.\/sw\.js'\)/)
+  assert.match(main, /navigator\.serviceWorker\.register\(import\.meta\.env\.BASE_URL \+ 'sw\.js'\)/)
 })
