@@ -106,3 +106,12 @@ test('Mode=full is a one-shot fullscreen request and does not disturb Roller par
   assert.equal(parseWebHash('#/roller?mode=full').fullscreen, true)
   assert.equal(parseWebHash('#/roller?mode=windowed').fullscreen, undefined)
 })
+
+test('replay forces a redraw and carries one-shot sound options', () => {
+  const uri = parseCyreneUri('cyrenenr://page/roller?replay&sounds=1&volume=0.25')
+  assert.deepEqual(uri.replay, { sounds: true, volume: 0.25 })
+  assert.equal(uri.autoStart, false)
+  assert.deepEqual(parseWebHash('#/roller?replay=1&sounds=0').replay, { sounds: false })
+  assert.equal(parseCyreneUri('cyrenenr://page/roller?replay=0').replay, undefined)
+  assert.equal(parseCyreneUri('cyrenenr://page/roller').replay, undefined)
+})

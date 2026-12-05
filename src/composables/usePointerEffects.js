@@ -176,11 +176,14 @@ export function usePointerEffects({ router, settings, layout, theme, dark }) {
     }
   }
 
-  async function replay() {
+  async function replay(options = {}) {
     if (!available.value || isEditing(document.activeElement) || !core) return
-    if (playing.value) { cancel(); return }
+    if (playing.value) cancel()
     core.setPageEnabled(true)
-    await core.start().catch(() => {})
+    await core.replay({
+      sound: options.sounds === true,
+      volume: Number.isFinite(options.volume) ? options.volume : undefined
+    }).catch(() => {})
   }
 
   function syncMedia() {

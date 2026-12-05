@@ -33,6 +33,17 @@ function parseBoolean(value) {
   return undefined
 }
 
+function parseReplay(searchParams) {
+  const raw = searchParams.get('replay')
+  if (raw === null || !['', '1', 'true'].includes(raw)) return undefined
+  const sounds = searchParams.get('sounds')
+  const volume = Number.parseFloat(searchParams.get('volume'))
+  return {
+    ...(sounds === '1' ? { sounds: true } : sounds === '0' ? { sounds: false } : {}),
+    ...(Number.isFinite(volume) ? { volume: Math.min(1, Math.max(0, volume)) } : {})
+  }
+}
+
 function parseFullscreenMode(searchParams) {
   const raw = (searchParams.get('Mode') || searchParams.get('mode') || '').toLowerCase()
   return raw === 'full' || raw === 'fullscreen'
@@ -69,6 +80,7 @@ function createNavigation(path, searchParams, source) {
     route,
     roller,
     ...(parseFullscreenMode(searchParams) ? { fullscreen: true } : {}),
+    ...(parseReplay(searchParams) ? { replay: parseReplay(searchParams) } : {}),
     autoStart: route === '/roller' && Object.keys(roller).length > 0
   }
 }

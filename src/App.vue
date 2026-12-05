@@ -13,6 +13,7 @@ import { useSettingsStore } from './stores/settings'
 import { tauriAPI } from './utils/tauriAPI'
 import { getDesktopPlatform } from './utils/desktopRuntime'
 import { dispatchUriNavigation, parseCyreneUri, parseWebHash } from './utils/uriNavigation'
+import { requestPointerReplay } from './utils/pointerReplay'
 import { usePluginsStore } from './plugins/store'
 import { installTtsAnnouncer } from './utils/tts/announcer'
 
@@ -66,6 +67,10 @@ async function applyNavigation(navigation) {
     await router.push(navigation.route)
   }
   dispatchUriNavigation(navigation)
+  if (navigation.replay) {
+    // 等路由/场景稳定一帧再重绘，避免和自动路由动画抢同一帧。
+    setTimeout(() => requestPointerReplay(navigation.replay), 60)
+  }
   return true
 }
 

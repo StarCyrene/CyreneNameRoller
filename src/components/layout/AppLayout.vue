@@ -157,6 +157,7 @@ import { dataBridge } from '../../utils/dataBridge'
 import { createThemeVariables, DEFAULT_ACCENT, normalizeHex } from '../../utils/theme'
 import { getCoreClient } from '../../core/client'
 import { pointerEffectsKey, usePointerEffects } from '../../composables/usePointerEffects'
+import { POINTER_REPLAY_EVENT, takePendingPointerReplay } from '../../utils/pointerReplay'
 
 const router = useRouter()
 const currentRoute = useRoute()
@@ -875,6 +876,16 @@ const removeAfterRouteHook = router.afterEach((to, from, failure) => {
 
 document.title = APP_NAME
 
+function handlePointerReplay(event) {
+  pointerEffects.replay(event.detail || {})
+}
+
+onMounted(() => {
+  window.addEventListener(POINTER_REPLAY_EVENT, handlePointerReplay)
+  const pending = takePendingPointerReplay()
+  if (pending) pointerEffects.replay(pending)
+})
+
 onMounted(async () => {
   if (reducedMotionQuery) {
     const onReducedMotionChange = event => { reducedMotion.value = !!event.matches }
@@ -927,6 +938,7 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  window.removeEventListener(POINTER_REPLAY_EVENT, handlePointerReplay)
   activeEnterRun?.cancel?.()
   removeRouteGhost()
   removeBeforeRouteGuard()
