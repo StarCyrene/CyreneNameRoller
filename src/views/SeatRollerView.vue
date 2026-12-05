@@ -46,11 +46,6 @@
           </button>
         </div>
       </div>
-      <div v-if="pages > 1" class="seat-pages">
-        <FluentButton variant="secondary" size="sm" :disabled="!page || busy" @click="changePage(page - 1)">{{ en ? 'Previous' : '上一页' }}</FluentButton>
-        <span>{{ page + 1 }} / {{ pages }}</span>
-        <FluentButton variant="secondary" size="sm" :disabled="page + 1 >= pages || busy" @click="changePage(page + 1)">{{ en ? 'Next' : '下一页' }}</FluentButton>
-      </div>
     </div>
     <footer class="seat-strip">
       <div class="seat-controls">
@@ -91,7 +86,7 @@ import { useSettingsStore } from '../stores/settings'
 import { usePluginsStore } from '../plugins/store'
 import { dataBridge } from '../utils/dataBridge'
 import { useSeatDraw } from '../composables/useSeatDraw.js'
-import { DEFAULT_COLUMNS, MAX_COLUMNS, MAX_SEAT_SLOTS, ROWS_PER_PAGE, addEmptySeat, orderedSeats, readSeatPlan, removeEmptySeat, seatAddress, seatColumns, seatOrder, swapSeatSlots, writeSeatPlan } from '../utils/seatPlan.mjs'
+import { DEFAULT_COLUMNS, MAX_COLUMNS, MAX_SEAT_SLOTS, addEmptySeat, orderedSeats, readSeatPlan, removeEmptySeat, seatAddress, seatColumns, seatOrder, swapSeatSlots, writeSeatPlan } from '../utils/seatPlan.mjs'
 import VerifiedResult from '../components/roller/VerifiedResult.vue'
 import SeatDrawOptions from '../components/roller/SeatDrawOptions.vue'
 import SeatPlanPaste from '../components/roller/SeatPlanPaste.vue'
@@ -119,7 +114,8 @@ const selectedSlot = ref(null)
 const selectedPerson = computed(() => seats.value[selectedSlot.value] ?? null)
 const selectedEmpty = computed(() => selectedSlot.value !== null && seats.value[selectedSlot.value] === null)
 const pageIndex = ref(0)
-const pageSize = computed(() => columns.value * ROWS_PER_PAGE)
+// 座位图一页展示全部座位；不再按 6 行分页。
+const pageSize = computed(() => Math.max(1, seats.value.length))
 const pages = computed(() => Math.max(1, Math.ceil(seats.value.length / pageSize.value)))
 const page = computed(() => Math.min(pageIndex.value, pages.value - 1))
 const visibleSeats = computed(() => {
