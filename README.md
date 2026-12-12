@@ -29,7 +29,7 @@
 - [x] 桌面端后台常驻
 - [x] 抽奖模式
 - [x] [插件系统(点击查看插件模板)](https://github.com/Cyrene2008/CyreneNameRoller-Plugin-Template)
-- [ ] 积分系统
+- [x] 积分系统（点名后点击加分、光荣榜、积分历史、手动管理、多套分组表）
 - [x] 多平台支持
   - [x] Windows10+
   - [x] Web

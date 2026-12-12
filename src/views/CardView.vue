@@ -25,7 +25,7 @@
           <div class="card-face card-back">
             <FluentIcon icon="question-24-regular" :width="48" class="card-q-icon" />
           </div>
-          <div class="card-face card-front" aria-hidden="true" translate="no">{{ getDisplayName(card.result) }}</div>
+          <div class="card-face card-front" aria-hidden="true" translate="no" :data-points-person="card.result && !card.result.isGroup ? card.result.id : null" :data-points-group="card.result && card.result.isGroup ? card.result.id : null" :data-points-name="getDisplayName(card.result) || null">{{ getDisplayName(card.result) }}</div>
         </div>
       </div>
     </div>

@@ -33,7 +33,7 @@
       </div>
       <div class="tool-footer-meta">
         <FluentToggle v-if="englishControlVisible" class="english-mode-toggle" data-plugin-component="roller.filter.english-mode"
-          :model-value="englishMode" label="English Mode" @update:model-value="setEnglishMode" />
+          :model-value="englishMode" :label="englishModeLabel" @update:model-value="setEnglishMode" />
         <div :ref="attachVersionHost" class="tool-version-host" />
       </div>
     </footer>
@@ -44,6 +44,7 @@
         </Transition>
       </RouterView>
     </div>
+    <PointsQuickMenu />
   </div>
 </template>
 
@@ -51,12 +52,16 @@
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { pointerEffectsKey } from '../composables/usePointerEffects'
+import { usePointsNameClick } from '../composables/usePointsNameClick'
 import { useSettingsStore } from '../stores/settings'
 import { usePluginsStore } from '../plugins/store'
+import PointsQuickMenu from '../components/points/PointsQuickMenu.vue'
 import { rollerTools } from '../router/rollerTools'
 
 const route = useRoute()
 const { drawingCurrentRoute } = inject(pointerEffectsKey, {})
+// 8 个点名工具共用这一处委托监听：点中已揭晓的姓名就弹出加分菜单。
+usePointsNameClick()
 const settings = useSettingsStore()
 const plugins = usePluginsStore()
 const lang = computed(() => settings.settings.language === 'en' ? 'en' : 'zh')
@@ -64,6 +69,12 @@ const toolLabel = computed(() => lang.value === 'en' ? 'Roll call tools' : '点�
 const uriEnglishMode = ref(null)
 provide('rollCallUriEnglishMode', uriEnglishMode)
 const englishMode = computed(() => (route.name === 'Roller' ? uriEnglishMode.value : null) ?? settings.settings.englishMode)
+// 开启"外语课自动切换"后，这个开关的语义就是"抽取外语名"。
+const englishModeLabel = computed(() => {
+  const foreign = settings.settings.ccicForeignModeEnabled !== false
+  if (lang.value === 'en') return foreign ? 'Pick foreign name' : 'English Mode'
+  return foreign ? '抽取外语名' : 'English Mode'
+})
 const englishControlVisible = computed(() => plugins.componentOverrideState('roller.filter.english-mode').visibility !== 'hidden')
 watch(() => route.name, () => { uriEnglishMode.value = null }, { flush: 'sync' })
 function setEnglishMode(value) {

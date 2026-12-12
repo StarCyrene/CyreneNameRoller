@@ -16,7 +16,7 @@
       </svg>
       <div class="light-holder" role="status" aria-live="polite" aria-atomic="true">
         <span>{{ current ? (en ? 'Holding the light' : '此刻，灯在') : (en ? 'Before the first light' : '第一盏灯') }}</span>
-        <strong v-if="current" class="relay-headline" :key="current.id" translate="no">{{ displayName(current) }}</strong>
+        <strong v-if="current" class="relay-headline" :key="current.id" translate="no" :data-points-person="current.isGroup ? null : current.id" :data-points-group="current.isGroup ? current.id : null" :data-points-name="displayName(current)">{{ displayName(current) }}</strong>
         <strong v-else class="relay-headline">{{ en ? 'Who goes first?' : '谁来点亮？' }}</strong>
         <small>{{ rounds.turns.length }} / {{ rounds.relayLimit }} · {{ en ? 'turns' : '本轮人数' }}</small>
       </div>

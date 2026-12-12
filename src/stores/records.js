@@ -24,7 +24,9 @@ export const useRecordsStore = defineStore('records', () => {
               source: record.source || 'roller',
               operationId: record.operationId || '',
               pluginId: record.pluginId || '',
-              time: record.time || Date.now()
+              time: record.time || Date.now(),
+              // 抽取时所在的课程（由昔连 CCIC 提供），旧记录没有这个字段。
+              ...(record.lesson && record.lesson.subject ? { lesson: record.lesson } : {})
             }
           }
           migrated = true

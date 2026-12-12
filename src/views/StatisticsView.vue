@@ -34,7 +34,7 @@
     <FluentCard class="stats-list-card">
       <div class="stats-table-header">
         <span class="col-name">{{ lang === 'en' ? 'Name' : '姓名' }}</span>
-        <span class="col-en">{{ lang === 'en' ? 'English' : '英文名' }}</span>
+        <span class="col-en">{{ lang === 'en' ? (settingsStore.settings.ccicForeignModeEnabled !== false ? 'Foreign' : 'English') : (settingsStore.settings.ccicForeignModeEnabled !== false ? '外语名' : '英文名') }}</span>
         <span class="col-count">{{ lang === 'en' ? 'Count' : '次数' }}</span>
         <span class="col-prob">{{ lang === 'en' ? 'Probability' : '概率' }}</span>
         <span class="col-balanced">{{ lang === 'en' ? 'Balanced' : '平衡概率' }}</span>

@@ -377,6 +377,139 @@
     </FluentCard>
 
     <!-- 数据管理 -->
+    <!-- ClassIsland 联动 -->
+    <FluentCard v-if="section === 'integration'" class="settings-section">
+      <h3 class="section-title"><FluentIcon icon="link-24-regular" :width="20" /> {{ lang === 'en' ? 'ClassIsland Integration' : 'ClassIsland 联动' }}</h3>
+      <p class="ccic-intro">{{ lang === 'en'
+        ? 'Talks to ClassIsland through the CyreneClassIslandConnector (CCIC) plugin. Every channel listens on this machine only, and nothing is exposed to the internet.'
+        : '通过 ClassIsland 的「昔连」插件交换数据：抽取结果播报、外语课自动切换、记录所属课程。所有通道只在本机回环地址上监听，不对外开放。' }}</p>
+      <div class="setting-row ccic-row">
+        <div class="setting-label-group">
+          <span class="setting-label">{{ lang === 'en' ? 'Connect to ClassIsland (CCIC)' : '昔连 · 连接 ClassIsland' }}</span>
+          <span class="setting-desc">{{ ccicStatusText }}</span>
+        </div>
+        <div class="uri-setting-actions">
+          <FluentButton variant="secondary" size="sm" @click="reconnectCcic">
+            <FluentIcon icon="arrow-sync-16-regular" :width="14" />
+            {{ lang === 'en' ? 'Reconnect' : '重新连接' }}
+          </FluentButton>
+          <FluentToggle :model-value="settings.ccicEnabled" :aria-label="lang === 'en' ? 'Connect to ClassIsland' : '连接 ClassIsland'" @update:model-value="onCcicToggle" />
+        </div>
+      </div>
+      <div v-if="settings.ccicEnabled && !ccicStore.connected" class="setting-row">
+        <div class="setting-label-group">
+          <span class="setting-label">{{ lang === 'en' ? 'Install the CCIC plugin' : '安装昔连插件' }}</span>
+          <span class="setting-desc">{{ lang === 'en' ? 'Not connected yet? Start by installing the plugin into ClassIsland.' : '还连不上？先把插件装进 ClassIsland 吧。' }}</span>
+        </div>
+        <FluentButton variant="secondary" size="sm" :disabled="pluginDownloading" @click="onDownloadPlugin">
+          <FluentIcon icon="arrow-download-16-regular" :width="14" />
+          {{ pluginDownloading ? (lang === 'en' ? 'Downloading…' : '下载中…') : (lang === 'en' ? 'Download plugin' : '下载插件') }}
+        </FluentButton>
+      </div>
+      <div v-if="settings.ccicEnabled" class="setting-row">
+        <div class="setting-label-group">
+          <span class="setting-label">{{ lang === 'en' ? 'Connection method' : '连接方式' }}</span>
+          <span class="setting-desc">{{ lang === 'en' ? 'URI is one-way: it can deliver commands but cannot query the timetable. gRPC needs a native client and is reserved for a later release.' : 'URI 是单向通道，只能投递命令、查不了课表；gRPC 需要原生客户端，留待后续版本接入。' }}</span>
+        </div>
+        <FluentSelect :model-value="settings.ccicTransport" :options="ccicTransportOptions" width="260px" @update:model-value="onCcicTransportChange" />
+      </div>
+      <div v-if="settings.ccicEnabled" class="setting-row">
+        <div class="setting-label-group">
+          <span class="setting-label">{{ lang === 'en' ? 'Port' : '连接端口' }}</span>
+          <span class="setting-desc">{{ lang === 'en' ? 'Leave empty or 0 to auto-detect; fill in what you changed in ClassIsland' : '留空或填 0 自动探测；改过 ClassIsland 里的端口就填这里' }}</span>
+        </div>
+        <FluentInput :model-value="settings.ccicPort ? String(settings.ccicPort) : ''" :placeholder="lang === 'en' ? 'Auto' : '自动'"
+          width="160px" @update:model-value="onCcicPortChange" />
+      </div>
+      <div v-if="settings.ccicEnabled" class="setting-row">
+        <div class="setting-label-group">
+          <span class="setting-label">{{ lang === 'en' ? 'Send a test notification' : '发送测试通知' }}</span>
+          <span class="setting-desc">{{ lang === 'en' ? 'Checks the whole chain: transport, port and whether ClassIsland accepts it.' : '一次性验证通道、端口和 ClassIsland 是否收下这条提醒。' }}</span>
+        </div>
+        <FluentButton variant="secondary" size="sm" @click="testCcicNotify">
+          <FluentIcon icon="send-16-regular" :width="14" />
+          {{ lang === 'en' ? 'Test' : '测试一下' }}
+        </FluentButton>
+      </div>
+      <Transition name="toggle-expand">
+        <div v-if="settings.ccicEnabled" class="ccic-settings">
+          <div class="setting-row">
+            <div class="setting-label-group">
+              <span class="setting-label">{{ lang === 'en' ? 'Announce result on ClassIsland' : '抽取结束后在 ClassIsland 播报结果' }}</span>
+              <span class="setting-desc">{{ lang === 'en' ? 'Title lasts 2s, content 15s, always emphasized and topmost' : '标题「抽取结果」2 秒，正文 15 秒，固定置顶与强调' }}</span>
+            </div>
+            <FluentToggle :model-value="settings.ccicNotifyOnDraw" @update:model-value="update('ccicNotifyOnDraw', $event)" />
+          </div>
+          <div v-if="settings.ccicNotifyOnDraw" class="setting-row ccic-template-row">
+            <div class="setting-label-group">
+              <span class="setting-label">{{ lang === 'en' ? 'Notification text' : '通知内容格式' }}</span>
+              <span class="setting-desc">{{ lang === 'en' ? 'Must contain {name}; multiple names join with ", " without the draw mode' : '必须包含 {name}，多个名字用「, 」并列，不包含抽奖模式' }}</span>
+            </div>
+            <FluentInput :model-value="settings.ccicNotifyTemplate" width="320px" @update:model-value="onCcicTemplateChange" />
+          </div>
+          <div v-if="settings.ccicNotifyOnDraw" class="setting-row">
+            <div class="setting-label-group">
+              <span class="setting-label">{{ lang === 'en' ? 'Display duration' : '正文显示时长' }}</span>
+              <span class="setting-desc">{{ lang === 'en' ? '5–30 seconds, default 10. The title stays 2 seconds.' : '正文停留 5~30 秒，默认 10 秒；标题固定 2 秒。' }}</span>
+            </div>
+            <div class="ccic-duration-control">
+              <FluentSlider
+                :model-value="settings.ccicNotifyDuration || 10"
+                :min="5"
+                :max="30"
+                :step="1"
+                class="ccic-duration-range"
+                :aria-label="lang === 'en' ? 'Notification display duration' : '通知正文显示时长'"
+                :show-value="false"
+                @update:model-value="onCcicDurationChange"
+              />
+              <span class="ccic-duration-value">{{ settings.ccicNotifyDuration || 10 }}s</span>
+            </div>
+          </div>
+          <div v-if="settings.ccicNotifyOnDraw" class="setting-row">
+            <div class="setting-label-group">
+              <span class="setting-label">{{ lang === 'en' ? 'Display duration' : '正文显示时长' }}</span>
+              <span class="setting-desc">{{ lang === 'en' ? '5–30 seconds, default 10. The title stays 2 seconds.' : '正文停留 5~30 秒，默认 10 秒；标题固定 2 秒。' }}</span>
+            </div>
+            <div class="ccic-duration-control">
+              <FluentSlider
+                :model-value="settings.ccicNotifyDuration || 10"
+                :min="5"
+                :max="30"
+                :step="1"
+                class="ccic-duration-range"
+                :aria-label="lang === 'en' ? 'Notification display duration' : '通知正文显示时长'"
+                :show-value="false"
+                @update:model-value="onCcicDurationChange"
+              />
+              <span class="ccic-duration-value">{{ settings.ccicNotifyDuration || 10 }}s</span>
+            </div>
+          </div>
+          <div v-if="settings.ccicNotifyOnDraw" class="setting-row">
+            <div class="setting-label-group">
+              <span class="setting-label">{{ lang === 'en' ? 'Read the result aloud' : '语音播报抽取结果' }}</span>
+              <span class="setting-desc">{{ lang === 'en' ? 'Uses the speech settings configured in ClassIsland' : '使用 ClassIsland 里配置的语音设置' }}</span>
+            </div>
+            <FluentToggle :model-value="settings.ccicNotifySpeech" @update:model-value="update('ccicNotifySpeech', $event)" />
+          </div>
+          <div class="setting-row">
+            <div class="setting-label-group">
+              <span class="setting-label">{{ lang === 'en' ? 'Auto English mode in foreign language class' : '外语课自动切换外语名模式' }}</span>
+              <span class="setting-desc">{{ lang === 'en' ? 'Switches to English names while the current subject matches the foreign language class' : '当前课程与下面的外语课名称一致时，自动改用外语名抽取' }}</span>
+            </div>
+            <FluentToggle :model-value="settings.ccicForeignModeEnabled" @update:model-value="update('ccicForeignModeEnabled', $event)" />
+          </div>
+          <div v-if="settings.ccicForeignModeEnabled" class="setting-row">
+            <div class="setting-label-group">
+              <span class="setting-label">{{ lang === 'en' ? 'Foreign language class name' : '外语课在 ClassIsland 中的名称' }}</span>
+              <span class="setting-desc">{{ lang === 'en' ? 'Must match the subject name in the timetable, e.g. English' : '需与课表里的科目名一致，例如：英语' }}</span>
+            </div>
+            <FluentInput :model-value="settings.ccicForeignSubjectName" width="180px" @update:model-value="update('ccicForeignSubjectName', $event)" />
+          </div>
+        </div>
+      </Transition>
+    </FluentCard>
+
     <FluentCard v-if="section === 'data'" class="settings-section">
       <h3 class="section-title"><FluentIcon icon="database-24-regular" :width="20" /> {{ lang === 'en' ? 'Data' : '数据管理' }}</h3>
       <div class="setting-row">
@@ -419,6 +552,7 @@
           <FluentIcon icon="delete-16-regular" :width="14" /> {{ lang === 'en' ? 'Clear All' : '清除全部' }}
         </FluentButton>
       </div>
+      <p class="data-note">{{ lang === 'en' ? 'Clear All also removes points data (they live in the non-core points key). Export a backup first if you need to keep them.' : '「清除全部」会连同积分数据一起清空（积分存放在非核心的 points 键里）。需要保留请先导出备份。' }}</p>
     </FluentCard>
 
     <!-- 抽取设置 -->
@@ -527,7 +661,31 @@
       <template #footer>
         <FluentButton variant="secondary" size="sm" @click="showPwModal = false">{{ lang === 'en' ? 'Cancel' : '取消' }}</FluentButton>
         <FluentButton variant="primary" size="sm" @click="confirmPassword">{{ lang === 'en' ? 'Confirm' : '确认' }}</FluentButton>
-      </template>
+        <Teleport to="body">
+    <div v-if="pluginDialog" class="ccic-mask" @click.self="pluginDialog = false">
+      <div class="ccic-modal" role="dialog" aria-modal="true">
+        <h3 class="ccic-modal-title">{{ lang === 'en' ? 'Plugin downloaded' : '插件已经下载好啦' }}</h3>
+        <p class="ccic-modal-text">
+          {{ lang === 'en' ? 'Three steps and you are done:' : '接下来三步就好：' }}
+        </p>
+        <ol class="ccic-modal-steps">
+          <li>{{ lang === 'en' ? 'Open ClassIsland' : '打开 ClassIsland' }}</li>
+          <li>{{ lang === 'en' ? 'Settings → Plugins' : '应用设置 → 插件' }}</li>
+          <li>
+            {{ lang === 'en' ? 'Choose “Install from local” and pick' : '选择“从本地安装”，选中' }}
+            <code translate="no">{{ pluginSavedName }}</code>
+          </li>
+        </ol>
+        <p class="ccic-modal-hint">
+          {{ lang === 'en' ? 'Once installed, this page will connect by itself.' : '装好后回到这里，连接状态会自己变成「已连接」呢。' }}
+        </p>
+        <FluentButton variant="primary" @click="pluginDialog = false">
+          {{ lang === 'en' ? 'Got it' : '知道啦' }}
+        </FluentButton>
+      </div>
+    </div>
+  </Teleport>
+</template>
     </FluentModal>
 
     <FloatingImageCropper v-model="showFloatingCropper" :source="floatingCropSource" :lang="lang" @save="saveFloatingWindowImage" />
@@ -670,6 +828,8 @@ import { useNamesStore } from '../stores/names'
 import { useSettingsStore } from '../stores/settings'
 import { usePluginsStore } from '../plugins/store'
 import { useStatisticsStore } from '../stores/statistics'
+import { downloadPlugin, savePluginFile } from '../utils/ccicPlugin'
+import { useCcicStore } from '../stores/ccic'
 import { getCoreClient } from '../core/client'
 import { rollerTools } from '../router/rollerTools'
 import { dataBridge } from '../utils/dataBridge'
@@ -785,8 +945,8 @@ watch(() => settings.value.floatingWindowOpacity, value => {
 const localeChoice = computed(() => interfaceLanguage(settings.value))
 const localeOptions = [...NATIVE_LANGUAGES, ...EXTRA_LANGUAGES]
 const extraLanguageHint = computed(() => lang.value === 'en'
-  ? 'Beta languages use Microsoft Edge to translate the interface. Names, lists, prizes and records are never sent. Encrypted translations can be reused offline.'
-  : 'Beta 语言由 Microsoft Edge 翻译界面文字，名单、奖品与记录不会上传。译文在本机加密保存，离线时可继续使用。')
+  ? 'Beta languages are any language other than Simplified Chinese and English. They are translated by Microsoft Edge, so the wording may be inaccurate. Names, lists, prizes and records are never sent, and cached translations keep working offline.'
+  : 'Beta 语言指除简体中文与 English 以外的语言，由 Microsoft Edge 翻译，译文不一定准确。名单、奖品与记录不会上传，译文在本机加密保存，离线时仍可使用。')
 async function changeInterfaceLanguage(value) {
   try {
     await settingsStore.setInterfaceLanguage(value)
@@ -928,6 +1088,119 @@ const pwModalHint = computed(() => {
 })
 
 function update(key, value) { return settingsStore.update(key, value) }
+
+// —— 昔连 CCIC ——
+const ccicStore = useCcicStore()
+const pluginDownloading = ref(false)
+const pluginDialog = ref(false)
+const pluginSavedName = ref('')
+
+async function onDownloadPlugin() {
+  if (pluginDownloading.value) return
+  pluginDownloading.value = true
+  try {
+    const blob = await downloadPlugin()
+    const result = await savePluginFile(blob)
+    pluginSavedName.value = result.name || 'CyreneClassIslandConnector.cipx'
+    pluginDialog.value = true
+  } catch (error) {
+    showBanner({
+      message: lang.value === 'en'
+        ? `Download failed: ${error?.message || error}`
+        : `插件下载失败：${error?.message || error}`,
+      icon: 'warning-16-regular',
+      type: 'warning',
+      duration: 6000
+    })
+  } finally {
+    pluginDownloading.value = false
+  }
+}
+const ccicStatusText = computed(() => {
+  if (!settings.value.ccicEnabled) return lang.value === 'en' ? 'Disabled' : '未启用'
+  if (ccicStore.connected) {
+    const subject = ccicStore.currentSubject
+    const suffix = subject ? (lang.value === 'en' ? ` · current: ${subject}` : ` · 当前课程：${subject}`) : ''
+    return (lang.value === 'en' ? `Connected on port ${ccicStore.port}` : `已连接 ClassIsland（端口 ${ccicStore.port}）`) + suffix
+  }
+  return ccicStore.error
+    ? (lang.value === 'en' ? `Not connected: ${ccicStore.error}` : `未连接：${ccicStore.error}`)
+    : (lang.value === 'en' ? 'Looking for ClassIsland…' : '正在寻找 ClassIsland…')
+})
+function onCcicToggle(value) {
+  update('ccicEnabled', value)
+  if (value) void ccicStore.initialize()
+  else ccicStore.dispose()
+}
+function reconnectCcic() {
+  if (!settings.value.ccicEnabled) {
+    update('ccicEnabled', true)
+    void ccicStore.initialize()
+    return
+  }
+  void ccicStore.initialize()
+  void ccicStore.refreshLesson()
+}
+const ccicTransportOptions = computed(() => [
+  { value: 'auto', label: lang.value === 'en' ? 'Auto · WebSocket first' : '自动 · 优先 WebSocket', icon: 'fluent:arrow-sync-16-regular' },
+  { value: 'ws', label: 'WebSocket', icon: 'fluent:plug-connected-16-regular' },
+  { value: 'uri', label: lang.value === 'en' ? 'URI · one-way, desktop only' : 'URI · 单向，仅桌面端', icon: 'fluent:link-16-regular' },
+  { value: 'grpc', label: lang.value === 'en' ? 'gRPC · reserved, not wired yet' : 'gRPC · 预留，尚未接入', icon: 'fluent:server-16-regular' }
+])
+
+function onCcicTransportChange(value) {
+  const mode = ['auto', 'ws', 'uri', 'grpc'].includes(value) ? value : 'auto'
+  if (mode === 'grpc') {
+    showBanner({
+      message: lang.value === 'en'
+        ? 'The gRPC client is not wired into the desktop build yet; falling back to WebSocket.'
+        : 'gRPC 客户端还没接进桌面端，已先回退到 WebSocket。',
+      icon: 'info-16-regular',
+      type: 'info',
+      duration: 5000
+    })
+  }
+  update('ccicTransport', mode)
+  ccicStore.setTransport(mode)
+}
+
+async function testCcicNotify() {
+  const result = await ccicStore.announceDraw([lang.value === 'en' ? 'Test' : '测试同学'])
+  const ok = result?.sent
+  showBanner({
+    message: ok
+      ? (lang.value === 'en' ? 'Test notification sent.' : '测试通知已发出，ClassIsland 那边应该会弹出来。')
+      : (lang.value === 'en' ? `Failed: ${result?.reason || 'unknown'}` : `发送失败：${result?.reason || '未知原因'}`),
+    icon: ok ? 'checkmark-circle-16-regular' : 'warning-16-regular',
+    type: ok ? 'success' : 'warning',
+    duration: 6000
+  })
+}
+
+function onCcicPortChange(value) {
+  const digits = String(value ?? '').replace(/[^0-9]/g, '')
+  const port = digits ? Number(digits) : 0
+  update('ccicPort', port)
+  ccicStore.setPort(port)
+}
+
+function onCcicDurationChange(value) {
+  const seconds = Math.min(30, Math.max(5, Math.round(Number(value) || 10)))
+  update('ccicNotifyDuration', seconds)
+}
+
+function onCcicTemplateChange(value) {  const text = String(value ?? '')
+  if (text && !text.includes('{name}')) {
+    showBanner({
+      message: lang.value === 'en' ? 'The text must contain {name}' : '通知内容必须包含 {name}',
+      icon: 'warning-16-regular',
+      type: 'warning',
+      duration: 4000
+    })
+    return
+  }
+  update('ccicNotifyTemplate', text)
+}
 
 function onAutoStopDurationChange(value) {
   update('autoStopDuration', normalizeAutoStopDuration(value))
@@ -1518,6 +1791,19 @@ function onBalanceEnabledChange(enabled) {
 </script>
 
 <style scoped>
+.ccic-mask { position: fixed; inset: 0; z-index: 4000; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(0, 0, 0, 0.42); backdrop-filter: blur(2px); }
+.ccic-modal { width: min(440px, 100%); padding: 22px 24px; border-radius: 14px; background: var(--surface-1, #1f1f23); border: 1px solid var(--border-subtle, rgba(255,255,255,0.12)); box-shadow: 0 18px 48px rgba(0,0,0,0.42); }
+.ccic-modal-title { margin: 0 0 10px; font-size: 16px; font-weight: 600; color: var(--text-primary); }
+.ccic-modal-text { margin: 0 0 8px; font-size: 13px; color: var(--text-muted); }
+.ccic-modal-steps { margin: 0 0 12px; padding-left: 20px; font-size: 13px; line-height: 1.9; color: var(--text-primary); }
+.ccic-modal-steps code { padding: 2px 6px; border-radius: 5px; background: rgba(255,255,255,0.08); font-size: 12px; }
+.ccic-modal-hint { margin: 0 0 16px; font-size: 12px; color: var(--text-muted); }
+.ccic-duration-control { display: flex; align-items: center; gap: 10px; flex: none; }
+.ccic-duration-range { width: 180px; }
+.ccic-duration-value { font-size: 12px; color: var(--text-muted); min-width: 32px; text-align: right; font-variant-numeric: tabular-nums; }
+.ccic-duration-control { display: flex; align-items: center; gap: 10px; flex: none; }
+.ccic-duration-range { width: 180px; }
+.ccic-duration-value { font-size: 12px; color: var(--text-muted); min-width: 32px; text-align: right; font-variant-numeric: tabular-nums; }
 .settings-view { padding: 32px; }
 .page-title { font-family: var(--font-display); font-size: 24px; font-weight: 700; color: var(--text-primary); margin-bottom: 24px; display: flex; align-items: center; gap: 10px; }
 .settings-section { margin-bottom: 16px; }
@@ -1528,6 +1814,7 @@ function onBalanceEnabledChange(enabled) {
 .readonly-id { max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .setting-label-group { display: flex; flex-direction: column; gap: 2px; }
 .setting-desc { font-size: 12px; color: var(--text-muted); }
+.ccic-intro { font-size: 12px; color: var(--text-muted); margin: -8px 0 16px; line-height: 1.7; max-width: 640px; }
 .language-setting { align-items: flex-start; }
 .language-setting .setting-desc { max-width: 540px; margin: 2px 0 0; line-height: 1.6; }
 .language-controls { display: grid; justify-items: end; gap: 5px; flex: 0 0 clamp(140px, 29%, 200px); }
@@ -1600,6 +1887,7 @@ function onBalanceEnabledChange(enabled) {
 }
 .color-value { font-size: 13px; color: var(--text-muted); font-family: var(--font-ui); font-variant-numeric: tabular-nums; }
 .action-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.data-note { margin: 8px 0 0; color: var(--text-muted); font-size: 12px; line-height: 1.6; }
 .pw-modal-body { padding: 8px 0; }
 .pw-hint { font-size: 14px; color: var(--text-secondary); margin-bottom: 12px; }
 .pw-error { font-size: 13px; color: #c42b1c; margin-top: 8px; }

@@ -93,16 +93,19 @@
 </template>
 
 <script setup>
-import { ref, computed, inject } from 'vue'
+import { ref, computed, inject, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useNamesStore } from '../stores/names'
+import { usePointsStore } from '../stores/points'
 import { useSettingsStore } from '../stores/settings'
 import { t } from '../utils/i18n'
 import { emitFileNotice, openTextFile, saveTextFile } from '../utils/desktopFiles'
 import { parseListFile, serializeListFile } from '../utils/listFile'
+import { importedSubject } from '../utils/pointsMath.js'
 
 const router = useRouter()
 const namesStore = useNamesStore()
+const pointsStore = usePointsStore()
 const settingsStore = useSettingsStore()
 const lang = computed(() => settingsStore.settings.language)
 const showBanner = inject('banner')
@@ -113,6 +116,8 @@ const editListNameValue = ref('')
 const showExportModal = ref(false)
 const pendingExportList = ref(null)
 const exportFormat = ref('csv')
+onMounted(() => { void pointsStore.initialize() })
+
 const exportFormatOptions = computed(() => [
   { value: 'csv', label: 'CSV', icon: 'table-16-regular' },
   { value: 'json', label: 'JSON', icon: 'code-16-regular' }
@@ -168,7 +173,8 @@ async function exportList() {
   if (!list) return
   const format = exportFormat.value === 'json' ? 'json' : 'csv'
   const safeName = list.name.replace(/[<>:"/\\|?*]/g, '_')
-  const result = await saveTextFile(serializeListFile(list, format), `${safeName}.${format}`, format)
+  const points = pointsStore.exportListPoints(list.id)
+  const result = await saveTextFile(serializeListFile(list, format, { points }), `${safeName}.${format}`, format)
   if (result?.success) {
     showExportModal.value = false
     showBanner({ message: lang.value === 'en' ? 'Exported' : '导出成功', privateDetail: list.name, icon: 'checkmark-circle-16-regular', type: 'success', duration: 5000 })
@@ -184,9 +190,23 @@ async function importList() {
     return
   }
   try {
-    const { list: data } = parseListFile(result.content)
+    const { list: data, points } = parseListFile(result.content)
     const imported = await namesStore.importList(data)
     if (!imported) throw new Error(lang.value === 'en' ? 'Invalid list structure' : '名单结构无效')
+    await pointsStore.initialize()
+    if (points?.persons || points?.groups) {
+      pointsStore.importListPoints(imported.id, points)
+    } else if (points?.byId || points?.byCn) {
+      const totals = {}
+      for (const person of imported.names || []) {
+        const value = points.byId?.[person.id] ?? points.byCn?.[person.cn]
+        if (value !== undefined && Number.isFinite(Number(value))) totals[person.id] = Number(value)
+      }
+      if (Object.keys(totals).length) {
+        pointsStore.ensureSubject(importedSubject())
+        pointsStore.importListTotals(imported.id, totals)
+      }
+    }
     if (result.filePath) emitFileNotice(`${lang.value === 'en' ? 'List imported' : '名单已导入'}：${result.filePath}`, result.filePath)
     showBanner({ message: lang.value === 'en' ? 'Imported' : '导入成功', privateDetail: data.name, icon: 'checkmark-circle-16-regular', type: 'success', duration: 5000 })
   } catch (error) {

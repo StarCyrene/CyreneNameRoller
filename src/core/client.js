@@ -3,7 +3,7 @@ import { useNamesStore } from '../stores/names.js'
 import { useRecordsStore } from '../stores/records.js'
 import { useStatisticsStore } from '../stores/statistics.js'
 import { usePrizesStore } from '../stores/prizes.js'
-import { commitCoreStateTransaction } from '../plugins/coreDraw.js'
+import { announceDrawResult, commitCoreStateTransaction, stampDrawRecords } from '../plugins/coreDraw.js'
 import { normalizeCoreCaller, normalizeCoreCardInput, normalizeCoreCommitState, normalizeCoreDrawInput, normalizeCoreMaintenanceInput, validateSeatDraw } from './protocol.js'
 import { isTauri, tauriAPI } from '../utils/tauriAPI.js'
 import { CORE_DRAW_SOURCES } from '../utils/recordSources.mjs'
@@ -202,9 +202,22 @@ class CoreClient {
         ...(source ? { source } : {}),
         input: effectiveInput
       })
+      const recordsBeforeDraw = recordsStore.snapshotState()
       await statisticsStore.restoreState(value.statistics, { persist: false })
       await recordsStore.restoreState(value.records, { persist: false })
       if (value.prizes) await usePrizesStore().restoreState(value.prizes, { persist: false })
+      // 桌面端由 Rust core 落盘，这里补上课程快照，并把结果丢给昔连播报。
+      let drawnNames = stampDrawRecords(recordsStore, recordsBeforeDraw)
+      if (!drawnNames.length) {
+        // Rust 返回的记录结构可能和网页端略有差异，用回执兜底，保证播报不丢。
+        drawnNames = (value.receipt?.results || [])
+          .map(item => item?.name || item?.cn || item?.englishName || '')
+          .filter(Boolean)
+      }
+      if (drawnNames.length) {
+        try { await tauriAPI.coreStateSet('records', recordsStore.snapshotState()) } catch (error) { console.warn('[core] 写回课程快照失败:', error) }
+        void announceDrawResult(drawnNames)
+      }
         const afterAudit = await this.runAfterHooks('name-draw', value.receipt, hooked?.audit, { originalFilter: input, finalFilter: effectiveInput })
        return JSON.parse(JSON.stringify(hooked ? { ...value.receipt, hookAudit: [...hooked.audit, ...afterAudit], originalFilter: input, finalFilter: effectiveInput } : value.receipt))
     }

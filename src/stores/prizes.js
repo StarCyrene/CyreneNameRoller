@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { dataBridge } from '../utils/dataBridge.js'
 import { withPrizeLock } from '../utils/prizeLock.mjs'
+import { readLessonSnapshot } from './ccic.js'
 
 const uid = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`
 const DEFAULT_LIST = { id: 'default', name: '默认奖品单', prizes: [] }
@@ -81,8 +82,24 @@ export const usePrizesStore = defineStore('prizes', () => {
   }
   async function commitDraw(snapshot) {
     if (!transactionActive) throw new Error('Prize commit requires an active draw')
+    stampPrizeLessons(snapshot)
     await dataBridge.save('prizes', snapshot)
     applySnapshot(snapshot)
+  }
+
+  // 给本次新增的抽奖记录补上课表快照，便于历史里看到"哪一节课抽的"。
+  function stampPrizeLessons(snapshot) {
+    const records = snapshot?.records
+    if (!Array.isArray(records)) return
+    const previousCount = Array.isArray(snapshotState()?.records) ? snapshotState().records.length : 0
+    const delta = Math.max(0, records.length - previousCount)
+    if (!delta) return
+    const lesson = readLessonSnapshot()
+    if (!lesson) return
+    for (let index = 0; index < delta; index++) {
+      const record = records[index]
+      if (record && !record.lesson) record.lesson = lesson
+    }
   }
   async function restoreState(snapshot, { persist = true } = {}) {
     if (!persist) { applySnapshot(snapshot); return }
