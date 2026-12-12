@@ -12,6 +12,23 @@ function generatePersonId() {
   return globalThis.crypto?.randomUUID?.() || `person-${generateId()}`
 }
 
+function generateGroupSetId() {
+  return `gs-${generateId()}`
+}
+
+function cloneGroups(groups) {
+  return JSON.parse(JSON.stringify(Array.isArray(groups) ? groups : []))
+}
+
+// assignments 是「人员 id → 小组 id」的快照，和活跃的 person.groupId 一一对应。
+function assignmentsOf(list) {
+  const assignments = {}
+  for (const person of list.names || []) {
+    if (person?.id && person.groupId) assignments[person.id] = person.groupId
+  }
+  return assignments
+}
+
 export const useNamesStore = defineStore('names', () => {
   const nameLists = ref({})
   const currentListId = ref(DEFAULT_LIST_ID)
@@ -34,8 +51,50 @@ export const useNamesStore = defineStore('names', () => {
       id: DEFAULT_LIST_ID,
       name: '默认名单',
       groups: [],
+      groupSets: [],
+      activeGroupSetId: '',
       names: []
     }
+  }
+
+  // 分组表只保存快照，点名/记录/统计读的仍然是 list.groups + person.groupId。
+  function ensureGroupSets(list) {
+    if (!Array.isArray(list.groupSets)) list.groupSets = []
+    list.groupSets = list.groupSets.filter(set => set && typeof set === 'object' && set.id)
+    if (!list.groupSets.length) {
+      const id = generateGroupSetId()
+      list.groupSets.push({
+        id,
+        name: '默认分组',
+        createdAt: Date.now(),
+        groups: cloneGroups(list.groups),
+        assignments: assignmentsOf(list)
+      })
+      list.activeGroupSetId = id
+      return true
+    }
+    for (const set of list.groupSets) {
+      if (!Array.isArray(set.groups)) set.groups = []
+      if (!set.assignments || typeof set.assignments !== 'object') set.assignments = {}
+      if (!set.name) set.name = '分组表'
+      if (!set.createdAt) set.createdAt = Date.now()
+    }
+    if (!list.groupSets.some(set => set.id === list.activeGroupSetId)) list.activeGroupSetId = list.groupSets[0].id
+    return false
+  }
+
+  function activeGroupSetOf(list) {
+    if (!list) return null
+    ensureGroupSets(list)
+    return list.groupSets.find(set => set.id === list.activeGroupSetId) || list.groupSets[0] || null
+  }
+
+  // 写活字段后立即回写当前表，避免切表时丢掉刚做的分组调整。
+  function syncActiveGroupSet(list) {
+    const set = activeGroupSetOf(list)
+    if (!set) return
+    set.groups = cloneGroups(list.groups)
+    set.assignments = assignmentsOf(list)
   }
 
   function migrateList(list) {
@@ -55,6 +114,7 @@ export const useNamesStore = defineStore('names', () => {
       if (p.isWhiteList === undefined) p.isWhiteList = false
       p.gender = p.gender === 'female' || p.gender === '女' ? 'female' : 'male'
     })
+    ensureGroupSets(list)
   }
 
   async function initialize() {
@@ -132,7 +192,12 @@ export const useNamesStore = defineStore('names', () => {
 
   function deletePerson(index) {
     if (index >= 0 && index < currentList.value.names.length) {
-      currentList.value.names.splice(index, 1)
+      const [removed] = currentList.value.names.splice(index, 1)
+      if (removed?.id) {
+        const list = currentList.value
+        ensureGroupSets(list)
+        for (const set of list.groupSets) delete set.assignments[removed.id]
+      }
       save()
     }
   }
@@ -160,8 +225,11 @@ export const useNamesStore = defineStore('names', () => {
       id,
       name: name.trim(),
       groups: [],
+      groupSets: [],
+      activeGroupSetId: '',
       names: []
     }
+    ensureGroupSets(nameLists.value[id])
     currentListId.value = id
     save()
     return id
@@ -212,6 +280,7 @@ export const useNamesStore = defineStore('names', () => {
       id: p.id || generatePersonId(),
       isWhiteList: !!p.isWhiteList
     }))
+    syncActiveGroupSet(currentList.value)
     save()
   }
 
@@ -237,6 +306,7 @@ export const useNamesStore = defineStore('names', () => {
     const gid = id.trim()
     if (l.groups.some(g => g.id === gid)) return { ok: false, error: 'idDuplicate' }
     l.groups.push({ id: gid, name: name.trim(), enName: (enName || '').trim() })
+    syncActiveGroupSet(l)
     save()
     return { ok: true }
   }
@@ -254,6 +324,7 @@ export const useNamesStore = defineStore('names', () => {
       if (l.names) l.names.forEach(p => { if (p.groupId === groupId) p.groupId = newId })
       g.id = newId
     }
+    syncActiveGroupSet(l)
     save()
     return true
   }
@@ -265,6 +336,7 @@ export const useNamesStore = defineStore('names', () => {
     if (idx === -1) return false
     l.groups.splice(idx, 1)
     if (l.names) l.names.forEach(p => { if (p.groupId === groupId) p.groupId = '' })
+    syncActiveGroupSet(l)
     save()
     return true
   }
@@ -273,6 +345,7 @@ export const useNamesStore = defineStore('names', () => {
     const l = nameLists.value[listId]
     if (!l || !l.names || !l.names[personIndex]) return false
     l.names[personIndex].groupId = groupId || ''
+    syncActiveGroupSet(l)
     save()
     return true
   }
@@ -281,6 +354,7 @@ export const useNamesStore = defineStore('names', () => {
     const l = nameLists.value[listId]
     if (!l || !l.names) return false
     indices.forEach(i => { if (l.names[i]) l.names[i].groupId = groupId || '' })
+    syncActiveGroupSet(l)
     save()
     return true
   }
@@ -304,11 +378,92 @@ export const useNamesStore = defineStore('names', () => {
 
   function clearCurrentList() {
     currentList.value.names = []
+    syncActiveGroupSet(currentList.value)
     save()
   }
 
   function isWhiteList(cn) {
     return currentNames.value.some(p => p.cn === cn && p.isWhiteList)
+  }
+
+  // ---- 分组表（同一份名单可以有多套分组，历史表随时切回） ----
+
+  function groupSetsOf(listId) {
+    const l = nameLists.value[listId]
+    if (!l) return []
+    ensureGroupSets(l)
+    return l.groupSets
+  }
+
+  function activeGroupSet(listId) {
+    return activeGroupSetOf(nameLists.value[listId])
+  }
+
+  function groupSetById(listId, groupSetId) {
+    return groupSetsOf(listId).find(set => set.id === groupSetId) || null
+  }
+
+  function activateGroupSet(list, set) {
+    list.activeGroupSetId = set.id
+    list.groups = cloneGroups(set.groups)
+    const assignments = set.assignments || {}
+    for (const person of list.names || []) person.groupId = assignments[person.id] || ''
+  }
+
+  // 新建（含「重新分组」）：复制当前表的组名与成员，积分从 0 开始累积。
+  function createGroupSet(listId, { name, copyCurrent = true } = {}) {
+    const l = nameLists.value[listId]
+    if (!l) return null
+    ensureGroupSets(l)
+    syncActiveGroupSet(l)
+    const source = activeGroupSetOf(l)
+    const set = {
+      id: generateGroupSetId(),
+      name: (name || '').trim() || `分组表 ${l.groupSets.length + 1}`,
+      createdAt: Date.now(),
+      groups: copyCurrent && source ? cloneGroups(source.groups) : [],
+      assignments: copyCurrent && source ? { ...source.assignments } : {}
+    }
+    l.groupSets.push(set)
+    activateGroupSet(l, set)
+    save()
+    return set
+  }
+
+  function switchGroupSet(listId, groupSetId) {
+    const l = nameLists.value[listId]
+    if (!l) return false
+    ensureGroupSets(l)
+    if (l.activeGroupSetId === groupSetId) return true
+    const target = l.groupSets.find(set => set.id === groupSetId)
+    if (!target) return false
+    syncActiveGroupSet(l)
+    activateGroupSet(l, target)
+    save()
+    return true
+  }
+
+  function renameGroupSet(listId, groupSetId, name) {
+    const set = groupSetById(listId, groupSetId)
+    if (!set || !String(name || '').trim()) return false
+    set.name = String(name).trim()
+    save()
+    return true
+  }
+
+  function deleteGroupSet(listId, groupSetId) {
+    const l = nameLists.value[listId]
+    if (!l) return false
+    ensureGroupSets(l)
+    if (l.groupSets.length <= 1) return false
+    const index = l.groupSets.findIndex(set => set.id === groupSetId)
+    if (index === -1) return false
+    const wasActive = l.activeGroupSetId === groupSetId
+    if (!wasActive) syncActiveGroupSet(l)
+    l.groupSets.splice(index, 1)
+    if (wasActive) activateGroupSet(l, l.groupSets[0])
+    save()
+    return true
   }
 
   return {
@@ -341,6 +496,13 @@ export const useNamesStore = defineStore('names', () => {
     assignGroup,
     batchAssignGroup,
     setGender,
-    batchSetGender
+    batchSetGender,
+    groupSetsOf,
+    activeGroupSet,
+    groupSetById,
+    createGroupSet,
+    switchGroupSet,
+    renameGroupSet,
+    deleteGroupSet
   }
 })

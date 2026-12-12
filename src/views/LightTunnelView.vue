@@ -28,7 +28,7 @@
           <li v-for="(person,i) in visible" :key="person.id"
             :class="{ featured: i === featuredIndex, 'new-arrival': i === featuredIndex && arrival === i + 1 }">
             <span v-if="visible.length > 1" class="arrival-index" aria-hidden="true">{{ String(i+1).padStart(2,'0') }}</span>
-            <strong translate="no">{{ display(person) }}</strong>
+            <strong translate="no" :data-points-person="person.isGroup ? null : person.id" :data-points-group="person.isGroup ? person.id : null" :data-points-name="display(person)">{{ display(person) }}</strong>
           </li>
         </ol>
         <strong v-else class="tunnel-headline">{{ flying ? '···' : tr('下一站，是谁？','Who arrives next?') }}</strong>

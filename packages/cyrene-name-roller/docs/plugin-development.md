@@ -542,3 +542,9 @@ Roller host draws and plugin-requested draws use the same Core Client transactio
 API 1.2 plugins remain valid without repackaging. Their legacy RPC path creates a `legacyPrincipal` and reaches the same authorization kernel, and their existing events, required `DrawReceipt` fields and Chinese error messages remain compatible. See [API 1.2 to 1.3 migration](./api-1.2-to-1.3.md) before declaring new 1.3 contributions.
 
 Before publishing the SDK or a catalog entry, run `node --test scripts/plugin-api-1.4-release.test.mjs`. The regression intentionally keeps the frozen API 1.2 fixture bytes unchanged and verifies API 1.3 compatibility separately.
+
+## Subject providers for the points system (placeholder)
+
+The student points system (积分) already reserves a third-party subject source so a future plugin can contribute subject names without touching the data layer. The planned capability is a host-registered provider that returns an array of `{ id, name, enName }`; the host merges it with the built-in and user-defined subjects and de-duplicates by `id`.
+
+Status: placeholder only. No plugin API version exposes `registerSubjectProvider` yet, so a plugin cannot call it today. Do not rely on the shape above until an SDK release documents it as a supported capability.

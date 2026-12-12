@@ -94,7 +94,14 @@ const translations = {
     whitelistHint: '白名单项参与抽取并记录抽取记录，但不参与数据统计、概率平衡与翻牌抽名',
     multiStepStop: '多人模式逐个停止',
     stepStopInterval: '逐个停止间隔',
-    drawSettings: '抽取设置'
+    drawSettings: '抽取设置',
+    points: '积分',
+    pointsLeaderboard: '光荣榜',
+    pointsHistory: '积分历史',
+    pointsManage: '手动管理',
+    pointsPeople: '个人',
+    pointsGroups: '小组',
+    regroup: '重新分组'
   },
   en: {
     title: 'CyreneNameRoller',
@@ -191,7 +198,14 @@ const translations = {
     whitelistHint: 'Whitelist entries take part in draws and are recorded, but are excluded from statistics, probability balancing and card draws',
     multiStepStop: 'Step-stop in Multi Mode',
     stepStopInterval: 'Step-stop Interval',
-    drawSettings: 'Draw Settings'
+    drawSettings: 'Draw Settings',
+    points: 'Points',
+    pointsLeaderboard: 'Leaderboard',
+    pointsHistory: 'Points history',
+    pointsManage: 'Manual manage',
+    pointsPeople: 'Students',
+    pointsGroups: 'Teams',
+    regroup: 'Regroup'
   }
 }
 

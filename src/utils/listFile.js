@@ -1,3 +1,5 @@
+import { subjectTotal } from './pointsMath.js'
+
 const CSV_HEADERS = [
   '名单名称',
   '名单ID',
@@ -8,7 +10,8 @@ const CSV_HEADERS = [
   '小组英文名',
   '小组ID',
   '人员UUID',
-  '白名单'
+  '白名单',
+  '积分'
 ]
 
 function csvCell(value) {
@@ -16,8 +19,13 @@ function csvCell(value) {
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
 }
 
-export function serializeListFile(list, format = 'csv') {
-  if (format === 'json') return JSON.stringify(list, null, 2)
+export function serializeListFile(list, format = 'csv', options = {}) {
+  const points = options?.points && typeof options.points === 'object' ? options.points : null
+  if (format === 'json') {
+    // JSON 带上完整积分（个人 + 各分组表），重新导入时按 id 对齐合并。
+    const payload = points ? { ...list, points: { persons: points.persons || {}, groups: points.groups || {} } } : list
+    return JSON.stringify(payload, null, 2)
+  }
 
   const groups = list.groups || []
   const groupMap = new Map(groups.map(group => [group.id, group]))
@@ -35,13 +43,14 @@ export function serializeListFile(list, format = 'csv') {
       group?.enName || '',
       person.groupId || '',
       person.id || '',
-      person.isWhiteList ? '是' : '否'
+      person.isWhiteList ? '是' : '否',
+      points ? subjectTotal(points.persons?.[person.id]) : ''
     ])
   }
   for (const group of groups.filter(group => !usedGroups.has(group.id))) {
-    rows.push([list.name, list.id || '', '', '', '', group.name, group.enName || '', group.id, '', ''])
+    rows.push([list.name, list.id || '', '', '', '', group.name, group.enName || '', group.id, '', '', ''])
   }
-  if (rows.length === 1) rows.push([list.name, list.id || '', '', '', '', '', '', '', '', ''])
+  if (rows.length === 1) rows.push([list.name, list.id || '', '', '', '', '', '', '', '', '', ''])
   // UTF-8 BOM keeps Chinese headers and names readable when opened directly in Excel.
   return `\uFEFF${rows.map(row => row.map(csvCell).join(',')).join('\r\n')}`
 }
@@ -133,6 +142,8 @@ function csvToList(content) {
   })
 
   const names = []
+  const pointsById = {}
+  const pointsByCn = {}
   records.forEach(record => {
     const type = typeOf(record)
     if (type === 'list' || type === 'group' || type === '小组') return
@@ -147,8 +158,10 @@ function csvToList(content) {
     const whiteListValue = field(record, ['is_whitelist', 'whitelist', '白名单']).toLowerCase()
     const genderValue = field(record, ['gender', 'sex', '性别']).toLowerCase()
     const count = Number(field(record, ['count', '次数', '抽取次数']))
+    const personId = field(record, ['record_id', 'person_id', 'uuid', '人员uuid', '人员id', '人员_id'])
+    const score = Number(field(record, ['score', 'points', '积分', '分数']))
     names.push({
-      id: field(record, ['record_id', 'person_id', 'uuid', '人员uuid', '人员id', '人员_id']),
+      id: personId,
       cn,
       en: field(record, ['english_name', 'en', '英文名']),
       gender: ['female', 'f', '女'].includes(genderValue) ? 'female' : 'male',
@@ -156,9 +169,13 @@ function csvToList(content) {
       isWhiteList: ['true', '1', 'yes', '是'].includes(whiteListValue),
       count: Number.isFinite(count) && count > 0 ? count : 0
     })
+    if (Number.isFinite(score) && score !== 0) {
+      if (personId) pointsById[personId] = score
+      pointsByCn[cn] = score
+    }
   })
 
-  return { id: listId, name: listName, groups, names }
+  return { id: listId, name: listName, groups, names, points: { byId: pointsById, byCn: pointsByCn } }
 }
 
 export function parseListFile(content) {
@@ -168,7 +185,12 @@ export function parseListFile(content) {
     const parsed = JSON.parse(normalized)
     const list = Array.isArray(parsed) ? { name: '导入名单', groups: [], names: parsed } : parsed
     if (!list || !list.name || !Array.isArray(list.names)) throw new Error('JSON 名单结构无效')
-    return { format: 'json', list }
+    const points = list.points && typeof list.points === 'object' ? list.points : null
+    if (points) delete list.points
+    return { format: 'json', list, points }
   }
-  return { format: 'csv', list: csvToList(normalized) }
+  const parsed = csvToList(normalized)
+  const points = parsed.points
+  delete parsed.points
+  return { format: 'csv', list: parsed, points }
 }

@@ -27,6 +27,8 @@ function boot(storage) {
 
 const roster = { id: 'class', name: '一年一班', groups: [{ id: 'g', name: '一组', enName: 'Group 1' }],
   names: [{ id: 'student-01', cn: '张禕', en: 'Yi Zhang', gender: 'female', groupId: 'g', isWhiteList: true, count: 3 }] }
+// 名单现在带分组表快照（groupSets / activeGroupSetId），二维码与还原断言只比较名单本体。
+const listBody = ({ groupSets, activeGroupSetId, ...rest }) => rest
 const prizeList = { id: 'pool', name: '开学礼', prizes: [
   { id: 'bookmark', name: '书签', quality: '稀有', quantity: 6, weight: 0.5 }
 ] }
@@ -38,7 +40,8 @@ test('QR list import adds rather than replacing and selects the restored lists a
     prizes: { lists: { pool: prizeList }, currentId: 'pool', records: [] } }))
   const namesPayload = await createQRPayload('names')
   const prizesPayload = await createQRPayload('prizes')
-  assert.deepEqual(namesPayload.data, roster)
+  assert.deepEqual(listBody(namesPayload.data), roster)
+  assert.ok(Array.isArray(namesPayload.data.groupSets) && namesPayload.data.groupSets.length)
   assert.deepEqual(prizesPayload.data, prizeList)
 
   const localRoster = { ...roster, name: '原有名单' }
@@ -55,9 +58,9 @@ test('QR list import adds rather than replacing and selects the restored lists a
   await Promise.all([namesStore.initialize(), prizes.initialize()])
   assert.notEqual(namesStore.currentListId, 'class')
   assert.notEqual(prizes.currentId, 'pool')
-  assert.deepEqual(namesStore.nameLists.class, localRoster)
+  assert.deepEqual(listBody(namesStore.nameLists.class), localRoster)
   assert.deepEqual(prizes.lists.pool, localPool)
-  assert.deepEqual(namesStore.currentList, { ...roster, id: namesStore.currentListId })
+  assert.deepEqual(listBody(namesStore.currentList), { ...roster, id: namesStore.currentListId })
   assert.deepEqual(prizes.current, { ...prizeList, id: prizes.currentId })
   assert.deepEqual(prizes.records, [{ id: 'local-record' }])
 })
@@ -72,7 +75,7 @@ test('A failed QR roster save restores the original list and selection', async t
   const before = new Map(phone.values)
   phone.failOnce = 'currentListId'
   await assert.rejects(importQRPayload({ version: 1, kind: 'names', data: { ...roster, name: '同步失败名单' } }), /disk full/)
-  assert.deepEqual(store.allLists, [roster])
+  assert.deepEqual(store.allLists.map(listBody), [roster])
   assert.deepEqual(phone.values, before)
 })
 
@@ -107,7 +110,7 @@ test('QR backup needs a local password and explicit replacement; original backup
   boot(phone)
   const store = useNamesStore()
   await store.initialize()
-  assert.deepEqual(store.currentList, roster)
+  assert.deepEqual(listBody(store.currentList), roster)
 })
 
 test('QR backup conversion preserves authenticated file plaintext byte for byte', async () => {
