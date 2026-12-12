@@ -86,7 +86,7 @@ const DEFAULT_SETTINGS = {
   newMemberCountMode: 'midpoint',
   ttsEnabled: false,
   ttsProvider: 'edge',
-  ttsTemplate: '请 {names}',
+  ttsTemplate: '恭喜{names}被抽中啦~',
   ttsRate: 0,
   ttsVolume: 100,
   ttsEdgeVoice: 'zh-CN-XiaoxiaoNeural',
