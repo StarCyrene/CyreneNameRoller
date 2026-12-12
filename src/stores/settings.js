@@ -77,6 +77,8 @@ const DEFAULT_SETTINGS = {
   ccicTransport: 'auto',
   ccicNotifyOnDraw: true,
   ccicNotifyTemplate: '恭喜 {name} 被抽中啦♪',
+  ccicNotifyDuration: 10,
+  ccicNotifyDuration: 10,
   ccicNotifySpeech: false,
   ccicForeignModeEnabled: true,
   ccicForeignSubjectName: '英语',

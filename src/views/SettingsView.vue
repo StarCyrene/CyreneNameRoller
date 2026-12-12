@@ -439,6 +439,44 @@
           </div>
           <div v-if="settings.ccicNotifyOnDraw" class="setting-row">
             <div class="setting-label-group">
+              <span class="setting-label">{{ lang === 'en' ? 'Display duration' : '正文显示时长' }}</span>
+              <span class="setting-desc">{{ lang === 'en' ? '5–30 seconds, default 10. The title stays 2 seconds.' : '正文停留 5~30 秒，默认 10 秒；标题固定 2 秒。' }}</span>
+            </div>
+            <div class="ccic-duration-control">
+              <FluentSlider
+                :model-value="settings.ccicNotifyDuration || 10"
+                :min="5"
+                :max="30"
+                :step="1"
+                class="ccic-duration-range"
+                :aria-label="lang === 'en' ? 'Notification display duration' : '通知正文显示时长'"
+                :show-value="false"
+                @update:model-value="onCcicDurationChange"
+              />
+              <span class="ccic-duration-value">{{ settings.ccicNotifyDuration || 10 }}s</span>
+            </div>
+          </div>
+          <div v-if="settings.ccicNotifyOnDraw" class="setting-row">
+            <div class="setting-label-group">
+              <span class="setting-label">{{ lang === 'en' ? 'Display duration' : '正文显示时长' }}</span>
+              <span class="setting-desc">{{ lang === 'en' ? '5–30 seconds, default 10. The title stays 2 seconds.' : '正文停留 5~30 秒，默认 10 秒；标题固定 2 秒。' }}</span>
+            </div>
+            <div class="ccic-duration-control">
+              <FluentSlider
+                :model-value="settings.ccicNotifyDuration || 10"
+                :min="5"
+                :max="30"
+                :step="1"
+                class="ccic-duration-range"
+                :aria-label="lang === 'en' ? 'Notification display duration' : '通知正文显示时长'"
+                :show-value="false"
+                @update:model-value="onCcicDurationChange"
+              />
+              <span class="ccic-duration-value">{{ settings.ccicNotifyDuration || 10 }}s</span>
+            </div>
+          </div>
+          <div v-if="settings.ccicNotifyOnDraw" class="setting-row">
+            <div class="setting-label-group">
               <span class="setting-label">{{ lang === 'en' ? 'Read the result aloud' : '语音播报抽取结果' }}</span>
               <span class="setting-desc">{{ lang === 'en' ? 'Uses the speech settings configured in ClassIsland' : '使用 ClassIsland 里配置的语音设置' }}</span>
             </div>
@@ -1085,6 +1123,11 @@ function onCcicPortChange(value) {
   ccicStore.setPort(port)
 }
 
+function onCcicDurationChange(value) {
+  const seconds = Math.min(30, Math.max(5, Math.round(Number(value) || 10)))
+  update('ccicNotifyDuration', seconds)
+}
+
 function onCcicTemplateChange(value) {  const text = String(value ?? '')
   if (text && !text.includes('{name}')) {
     showBanner({
@@ -1687,6 +1730,12 @@ function onBalanceEnabledChange(enabled) {
 </script>
 
 <style scoped>
+.ccic-duration-control { display: flex; align-items: center; gap: 10px; flex: none; }
+.ccic-duration-range { width: 180px; }
+.ccic-duration-value { font-size: 12px; color: var(--text-muted); min-width: 32px; text-align: right; font-variant-numeric: tabular-nums; }
+.ccic-duration-control { display: flex; align-items: center; gap: 10px; flex: none; }
+.ccic-duration-range { width: 180px; }
+.ccic-duration-value { font-size: 12px; color: var(--text-muted); min-width: 32px; text-align: right; font-variant-numeric: tabular-nums; }
 .settings-view { padding: 32px; }
 .page-title { font-family: var(--font-display); font-size: 24px; font-weight: 700; color: var(--text-primary); margin-bottom: 24px; display: flex; align-items: center; gap: 10px; }
 .settings-section { margin-bottom: 16px; }

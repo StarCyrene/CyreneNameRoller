@@ -140,11 +140,13 @@ export const useCcicStore = defineStore('ccic', () => {
       : DEFAULT_TEMPLATE
     const content = template.replaceAll('{name}', list.join(', '))
 
+    // 正文时长可在设置里调（5~30 秒，默认 10）；标题固定 2 秒。
+    const duration = Math.min(30, Math.max(5, Number(settings.ccicNotifyDuration) || 10))
     const payload = {
       title: '抽取结果',
       titleDuration: 2,
       content,
-      contentDuration: 15,
+      contentDuration: duration,
       speech: settings.ccicNotifySpeech === true,
       emphasize: true,
       topmost: true
