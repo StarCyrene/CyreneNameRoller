@@ -58,6 +58,15 @@
         >+{{ quick }}</button>
       </div>
 
+      <div class="pqm-lesson">
+        <span class="pqm-lesson-label">{{ tr('课程标签', 'Lesson') }}</span>
+        <select v-model="lessonKey" class="pqm-lesson-select" :aria-label="tr('课程标签', 'Lesson tag')">
+          <option value="__current__">{{ currentLessonLabel }}</option>
+          <option value="__other__">{{ tr('其他', 'Other') }}</option>
+          <option v-for="option in lessonOptions" :key="option.key" :value="option.key">{{ option.label }}</option>
+        </select>
+      </div>
+
       <FluentButton variant="primary" class="pqm-confirm" :disabled="!delta" @click="confirm">
         {{ tr('确认', 'Confirm') }}
       </FluentButton>
@@ -80,6 +89,7 @@ import {
   signedScore
 } from '../../utils/pointsMath.js'
 import { closePointsQuickMenu, pointsQuickMenu } from '../../composables/usePointsNameClick.js'
+import { readLessonSnapshot, useCcicStore } from '../../stores/ccic'
 
 const SUBJECT_STORAGE_KEY = 'points-quick-subject'
 
@@ -88,11 +98,14 @@ const namesStore = useNamesStore()
 const pointsStore = usePointsStore()
 const settingsStore = useSettingsStore()
 const toast = inject('toast', null)
+const ccicStore = useCcicStore()
 
 const panelRef = ref(null)
 const deltaRef = ref(null)
 const delta = ref(1)
 const subjectId = ref('')
+const lessonKey = ref('__current__')
+const todayLessons = ref([])
 const position = ref({ left: 0, top: 0 })
 
 const open = computed(() => pointsQuickMenu.open)
@@ -125,6 +138,27 @@ const totalScore = computed(() => {
 })
 const totalTone = computed(() => (totalScore.value > 0 ? 'positive' : totalScore.value < 0 ? 'negative' : ''))
 const headline = computed(() => tr('加分', 'Add points'))
+const currentSnapshot = computed(() => readLessonSnapshot())
+const currentLessonLabel = computed(() => {
+  const lesson = currentSnapshot.value
+  if (!lesson) return tr('其他（当前无课程）', 'Other (no lesson)')
+  return lesson.index ? `${lesson.subject} · ${tr(`第${lesson.index}节`, `#${lesson.index}`)}` : lesson.subject
+})
+// 今日课表去重后作为可选项，方便把课间补录的分数挂回某一节。
+const lessonOptions = computed(() => {
+  const seen = new Set()
+  const options = []
+  for (const lesson of todayLessons.value) {
+    const subject = String(lesson?.subject || '').trim()
+    if (!subject) continue
+    const index = Number(lesson?.index) || 0
+    const key = `${subject}|${index}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    options.push({ key, label: index ? `${subject} · ${tr(`第${index}节`, `#${index}`)}` : subject })
+  }
+  return options
+})
 
 function subjectLabel(subject) {
   return lang.value === 'en' && subject.enName ? subject.enName : subject.name
@@ -200,6 +234,8 @@ function detach() {
 watch(open, async isOpen => {
   if (isOpen) {
     delta.value = 1
+    lessonKey.value = '__current__'
+    void ccicStore.fetchTodayLessons().then(list => { todayLessons.value = list })
     const stored = loadStoredSubject()
     const available = subjects.value
     subjectId.value = available.some(subject => subject.id === stored)
@@ -227,6 +263,14 @@ async function confirm() {
   await pointsStore.initialize()
   if (!subjectId.value) return
   const groupSetId = activeSet.value?.id || ''
+  // __current__ 交给 addEntry 自动取当前课程；__other__ 归属「其他」；其余按选中的那节课。
+  let lesson
+  if (lessonKey.value === '__other__') {
+    lesson = null
+  } else if (lessonKey.value !== '__current__') {
+    const [subject, index] = lessonKey.value.split('|')
+    lesson = { subject, index: Number(index) || 0, at: Date.now(), edited: true }
+  }
   const entry = pointsStore.addEntry({
     listId: listId.value,
     personId: target.value.kind === 'person' ? target.value.id : '',
@@ -234,7 +278,8 @@ async function confirm() {
     groupSetId,
     subjectId: subjectId.value,
     delta: amount,
-    source: sourceForRouteName(route.name)
+    source: sourceForRouteName(route.name),
+    lesson
   })
   if (!entry) return
   const subject = pointsStore.subjects.find(item => item.id === subjectId.value)
@@ -358,6 +403,10 @@ async function confirm() {
 }
 
 .pqm-quick { display: flex; gap: 6px; }
+.pqm-lesson { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.pqm-lesson-label { font-size: 12px; color: var(--text-muted); flex: none; }
+.pqm-lesson-select { flex: 1; min-width: 0; padding: 5px 8px; font-size: 12px; color: var(--text-primary); background: var(--surface-2, rgba(255,255,255,0.06)); border: 1px solid var(--border-subtle, rgba(255,255,255,0.12)); border-radius: 6px; }
+.pqm-lesson-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 .pqm-quick-btn {
   flex: 1;

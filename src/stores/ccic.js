@@ -73,6 +73,17 @@ export const useCcicStore = defineStore('ccic', () => {
     void ccicClient.refreshLesson()
   }
 
+  /** 拉一次今天的课表，供积分菜单选择课程标签。 */
+  async function fetchTodayLessons() {
+    if (!ccicClient.connected || ccicClient.transport === 'uri') return []
+    try {
+      const data = await ccicClient.request('getTodayLessons')
+      return Array.isArray(data?.lessons) ? data.lessons : []
+    } catch {
+      return []
+    }
+  }
+
   async function refreshLesson() {
     const value = await ccicClient.refreshLesson()
     if (value) {
@@ -208,6 +219,7 @@ export const useCcicStore = defineStore('ccic', () => {
     dispose,
     setTransport,
     setPort,
+    fetchTodayLessons,
     refreshLesson,
     announceDraw,
     getSuggestedPointSource,

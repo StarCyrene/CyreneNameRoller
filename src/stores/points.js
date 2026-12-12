@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { readLessonSnapshot } from './ccic.js'
 import { computed, ref } from 'vue'
 import { dataBridge } from '../utils/dataBridge.js'
 import {
@@ -67,6 +68,16 @@ function sanitizeHistory(history) {
       source: String(entry.source || 'manual'),
       ...(entry.personId ? { personId: String(entry.personId) } : {}),
       ...(entry.groupId ? { groupId: String(entry.groupId), groupSetId: String(entry.groupSetId || '') } : {}),
+      ...(entry.lesson && entry.lesson.subject
+        ? {
+            lesson: {
+              subject: String(entry.lesson.subject),
+              index: Number(entry.lesson.index) || 0,
+              at: Number(entry.lesson.at) || Number(entry.time) || 0,
+              ...(entry.lesson.edited ? { edited: true } : {})
+            }
+          }
+        : {}),
       ...(entry.reverted ? { reverted: true, revertedAt: Number(entry.revertedAt) || 0 } : {})
     }))
 }
@@ -172,7 +183,8 @@ export const usePointsStore = defineStore('points', () => {
   }
 
   // 一次加分可能同时落个人与小组：只写一条历史，撤销时一起回退。
-  function addEntry({ listId, personId = '', groupId = '', groupSetId = '', subjectId = '', delta, source = 'manual', time = Date.now() }) {
+  // lesson 传 null 表示明确归到「其他」，不传则自动取当前课程。
+  function addEntry({ listId, personId = '', groupId = '', groupSetId = '', subjectId = '', delta, source = 'manual', time = Date.now(), lesson }) {
     const amount = clampDelta(delta)
     if (!amount) return null
     const bucket = ensureBucket(listId)
@@ -189,6 +201,15 @@ export const usePointsStore = defineStore('points', () => {
       const setScores = bucket.groups[entry.groupSetId] || (bucket.groups[entry.groupSetId] = {})
       setScores[groupId] = withDelta(setScores[groupId], key, amount)
     }
+    const label = lesson === null ? null : (lesson ?? readLessonSnapshot())
+    if (label && label.subject) {
+      entry.lesson = {
+        subject: String(label.subject),
+        index: Number(label.index) || 0,
+        at: Number(label.at) || time,
+        ...(label.edited ? { edited: true } : {})
+      }
+    }
     bucket.history.push(entry)
     bucket.history = truncateHistory(bucket.history)
     save()
@@ -202,6 +223,26 @@ export const usePointsStore = defineStore('points', () => {
     const delta = target - personScore(listId, personId, subjectId)
     if (!delta) return null
     return addEntry({ listId, personId, subjectId, delta, source, groupId, groupSetId })
+  }
+
+  // 加分之后补正课程归属（抽人记录不提供这个入口）。
+  function updateEntryLesson(listId, entryId, lesson) {
+    const bucket = bucketOf(listId)
+    if (!bucket) return false
+    const entry = bucket.history.find(item => item.id === entryId)
+    if (!entry) return false
+    if (lesson && lesson.subject) {
+      entry.lesson = {
+        subject: String(lesson.subject),
+        index: Number(lesson.index) || 0,
+        at: Date.now(),
+        edited: true
+      }
+    } else {
+      delete entry.lesson
+    }
+    save()
+    return true
   }
 
   function revert(listId, entryId) {
@@ -441,6 +482,7 @@ export const usePointsStore = defineStore('points', () => {
     addEntry,
     setPersonScore,
     revert,
+    updateEntryLesson,
     resetList,
     resetGroupSet,
     resetAll,

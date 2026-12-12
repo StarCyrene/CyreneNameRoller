@@ -39,6 +39,7 @@
           <span>{{ tr('谁', 'Who') }}</span>
           <span>{{ tr('模式', 'Mode') }}</span>
           <span>{{ tr('学科', 'Subject') }}</span>
+          <span>{{ tr('课程', 'Lesson') }}</span>
           <span class="align-end">{{ tr('分值', 'Points') }}</span>
           <span />
         </div>
@@ -47,6 +48,7 @@
           <span class="cell-who" translate="no">{{ whoLabel(entry) }}</span>
           <span class="cell-mode">{{ sourceLabel(entry.source, lang) }}</span>
           <span class="cell-subject">{{ subjectName(entry.subjectId) }}</span>
+          <span class="cell-lesson" :translate="entry.lesson?.subject ? 'no' : null">{{ lessonLabel(entry) }}</span>
           <span class="cell-delta align-end" :class="deltaTone(entry.delta)">{{ signedScore(entry.delta) }}</span>
           <span class="cell-action">
             <FluentButton v-if="!entry.reverted" variant="subtle" size="sm" @click="revert(entry)">
@@ -137,6 +139,14 @@ function subjectName(id) {
   return subject ? (lang.value === 'en' && subject.enName ? subject.enName : subject.name) : (id || tr('全部', 'All'))
 }
 
+// 加分时所在的课程；没有课程或正在课间时归到「其他」。
+function lessonLabel(entry) {
+  const lesson = entry?.lesson
+  if (!lesson || !lesson.subject) return tr('其他', 'Other')
+  const suffix = lesson.index ? tr(`第${lesson.index}节`, `#${lesson.index}`) : ''
+  return suffix ? `${lesson.subject} · ${suffix}` : lesson.subject
+}
+
 function formatTime(time) {
   try {
     return new Date(time).toLocaleString(lang.value === 'en' ? 'en-US' : 'zh-CN', {
@@ -224,7 +234,7 @@ onMounted(async () => {
 .history-table { display: flex; flex: 1; min-height: 0; flex-direction: column; }
 .history-row {
   display: grid;
-  grid-template-columns: 104px minmax(0, 1.7fr) 100px 84px 64px 64px;
+  grid-template-columns: 104px minmax(0, 1.7fr) 100px 84px 96px 64px 64px;
   align-items: center;
   gap: 10px;
   padding: 8px 12px;
@@ -267,6 +277,6 @@ onMounted(async () => {
 
 @media (max-width: 860px) {
   .points-view { padding: 20px 16px; }
-  .history-row { grid-template-columns: 92px minmax(0, 1fr) 74px 70px 52px 52px; font-size: 12px; gap: 6px; }
+  .history-row { grid-template-columns: 88px minmax(0, 1fr) 68px 62px 78px 48px 48px; font-size: 12px; gap: 6px; }
 }
 </style>
