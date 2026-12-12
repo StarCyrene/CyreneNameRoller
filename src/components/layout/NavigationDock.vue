@@ -200,6 +200,7 @@ const pluginManagerActive = computed(() => {
 
 function secondaryMenuForRoute(path) {
   if (path.startsWith('/settings')) return 'settings'
+  if (path.startsWith('/points')) return 'points'
   if (path === '/lottery/draw' || path === '/lottery/assign') return 'lottery'
   if (path === '/records' || path === '/lottery/records') return 'records'
   if (path.startsWith('/sync/') || path === '/lists' || path.startsWith('/lists/') || path === '/group-manage' || path.startsWith('/lottery/prizes')) return 'lists'
@@ -362,6 +363,7 @@ const mainItems = [
   { id: 'roller', to: '/roller', icon: 'fluent:flash-24-regular', label: { zh: '点名工具', en: 'Roller' } },
   { id: 'lottery', menu: 'lottery', icon: 'fluent:gift-24-regular', label: { zh: '抽奖模式', en: 'Lottery' } },
   { id: 'statistics', to: '/statistics', icon: 'fluent:chart-multiple-24-regular', label: { zh: '统计', en: 'Statistics' } },
+  { id: 'points', menu: 'points', icon: 'fluent:trophy-24-regular', label: { zh: '积分', en: 'Points' } },
   { id: 'records', menu: 'records', icon: 'fluent:history-24-regular', label: { zh: '抽取记录', en: 'Records' } },
   { id: 'lists', menu: 'lists', icon: 'fluent:people-list-24-regular', label: { zh: '名单管理', en: 'List Management' } }
 ]
@@ -380,6 +382,14 @@ const secondaryMenus = computed(() => ({
     items: [
       { id: 'draw', label: lang.value === 'en' ? 'Prize draw' : '奖品抽取', icon: 'gift-20-regular', to: '/lottery/draw' },
       { id: 'assign', label: lang.value === 'en' ? 'Assign prizes' : '人员奖品分配', icon: 'people-team-20-regular', to: '/lottery/assign' }
+    ]
+  },
+  points: {
+    navigateOnOpen: true,
+    items: [
+      { id: 'leaderboard', label: lang.value === 'en' ? 'Leaderboard' : '光荣榜', icon: 'trophy-20-regular', to: '/points/leaderboard' },
+      { id: 'points-history', label: lang.value === 'en' ? 'Points history' : '积分历史', icon: 'history-20-regular', to: '/points/history' },
+      { id: 'points-manage', label: lang.value === 'en' ? 'Manual manage' : '手动管理', icon: 'edit-20-regular', to: '/points/manage' }
     ]
   },
   records: {

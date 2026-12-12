@@ -419,6 +419,7 @@
           <FluentIcon icon="delete-16-regular" :width="14" /> {{ lang === 'en' ? 'Clear All' : '清除全部' }}
         </FluentButton>
       </div>
+      <p class="data-note">{{ lang === 'en' ? 'Clear All also removes points data (they live in the non-core points key). Export a backup first if you need to keep them.' : '「清除全部」会连同积分数据一起清空（积分存放在非核心的 points 键里）。需要保留请先导出备份。' }}</p>
     </FluentCard>
 
     <!-- 抽取设置 -->
@@ -1600,6 +1601,7 @@ function onBalanceEnabledChange(enabled) {
 }
 .color-value { font-size: 13px; color: var(--text-muted); font-family: var(--font-ui); font-variant-numeric: tabular-nums; }
 .action-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.data-note { margin: 8px 0 0; color: var(--text-muted); font-size: 12px; line-height: 1.6; }
 .pw-modal-body { padding: 8px 0; }
 .pw-hint { font-size: 14px; color: var(--text-secondary); margin-bottom: 12px; }
 .pw-error { font-size: 13px; color: #c42b1c; margin-top: 8px; }

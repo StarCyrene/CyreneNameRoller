@@ -149,6 +149,7 @@ import { createAutoTranslateRuntime, setActiveAutoTranslateRuntime } from '../..
 import { useStatisticsStore } from '../../stores/statistics'
 import { useRecordsStore } from '../../stores/records'
 import { usePrizesStore } from '../../stores/prizes'
+import { usePointsStore } from '../../stores/points'
 import { usePluginsStore } from '../../plugins/store'
 import { APP_VERSION, APP_VERSION_PREFIX, APP_BUILD, APP_PLATFORM, APP_NAME } from '../../utils/version'
 import { updateState, checkForUpdates, downloadUpdate } from '../../utils/updater'
@@ -192,6 +193,7 @@ const namesStore = useNamesStore()
 const statisticsStore = useStatisticsStore()
 const recordsStore = useRecordsStore()
 const prizesStore = usePrizesStore()
+const pointsStore = usePointsStore()
 const pluginsStore = usePluginsStore()
 const globalAnimationSurfaceRef = ref(null)
 
@@ -901,6 +903,7 @@ onMounted(async () => {
   await statisticsStore.initialize()
   await recordsStore.initialize()
   await prizesStore.initialize()
+  await pointsStore.initialize()
   // Web：stores 就绪后预同步 Core Worker，首抽不再付 state.sync 延迟
   void getCoreClient().warmWebState()
   const safeModeStatus = globalThis.__CYRENE_SAFE_MODE__ || { enabled: false, source: 'default', stale: false, errorCode: '', diagnostic: '' }

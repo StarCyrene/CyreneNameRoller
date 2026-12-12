@@ -22,14 +22,33 @@
       </FluentButton>
     </FluentCard>
 
+    <!-- 分组表：同一份名单可以有多套分组，小组积分按表隔离 -->
+    <FluentCard class="gm-groupset">
+      <div class="gs-row">
+        <div class="field gs-field">
+          <label class="field-label">{{ tr('分组表', 'Group sheet') }}</label>
+          <I18nDataSelect :model-value="activeGroupSetId" :options="groupSetOptions" @update:model-value="switchGroupSet" />
+        </div>
+        <div class="gs-actions">
+          <FluentButton variant="primary" size="sm" @click="regroup">
+            <FluentIcon icon="fluent:arrow-shuffle-24-regular" :width="14" /> {{ t('regroup', lang) }}
+          </FluentButton>
+          <FluentButton variant="secondary" size="sm" @click="createGroupSet">{{ tr('新建分组表', 'New sheet') }}</FluentButton>
+          <FluentButton variant="subtle" size="sm" :disabled="!activeGroupSet" @click="renameGroupSet">{{ tr('重命名', 'Rename') }}</FluentButton>
+          <FluentButton variant="subtle" size="sm" :disabled="groupSets.length <= 1" @click="removeGroupSet">{{ tr('删除本表', 'Delete sheet') }}</FluentButton>
+        </div>
+      </div>
+      <p class="gs-hint">{{ tr('重新分组 = 新建一张分组表并复制当前组名与成员，新表小组积分从 0 开始；旧表保留可随时切回。个人积分不受分组变化影响。', 'Regrouping creates a new sheet that copies the current teams and starts team points from zero. Old sheets stay available; personal points never change.') }}</p>
+    </FluentCard>
+
     <!-- 小组列表 -->
     <FluentCard class="gm-groups">
-      <div v-if="groups.length === 0" class="gm-empty">
+      <div v-if="groups.length === 0" key="empty" class="gm-empty">
         <FluentIcon icon="fluent:group-24-regular" :width="36" />
         <p class="gm-empty-title">{{ t('noGroups', lang) }}</p>
         <p class="gm-hint">{{ t('groupListHint', lang) }}</p>
       </div>
-      <div v-else class="group-grid">
+      <div v-else key="grid" class="group-grid">
         <div v-for="g in groups" :key="g.id" class="group-card">
           <div class="group-card-main">
             <div class="group-name">{{ g.name }}</div>
@@ -81,16 +100,20 @@
 
 <script setup>
 import I18nDataSelect from '../components/I18nDataSelect.vue'
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, inject, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useNamesStore } from '../stores/names'
+import { usePointsStore } from '../stores/points'
 import { useSettingsStore } from '../stores/settings'
 import { t } from '../utils/i18n'
 
 const router = useRouter()
 const namesStore = useNamesStore()
+const pointsStore = usePointsStore()
 const settingsStore = useSettingsStore()
+const showBanner = inject('banner')
 const lang = computed(() => settingsStore.settings.language)
+const tr = (zh, en) => (lang.value === 'en' ? en : zh)
 
 const listOptions = computed(() =>
   namesStore.allLists.map(l => ({ value: l.id, label: l.name }))
@@ -105,11 +128,83 @@ watch(
 )
 onMounted(async () => {
   await namesStore.initialize()
+  await pointsStore.initialize()
   if (namesStore.nameLists[namesStore.currentListId]) {
     selectedListId.value = namesStore.currentListId
   }
+  syncListState()
 })
-const groups = computed(() => namesStore.listGroups(selectedListId.value))
+// 名单是异步加载的：用 watch 把分组数据同步到本地 ref，
+// 避免组件在数据到达前渲染一次空列表后就停在旧状态。
+const groups = ref([])
+const groupSets = ref([])
+const activeGroupSet = ref(null)
+
+function syncListState() {
+  const listId = selectedListId.value
+  const list = namesStore.nameLists[listId] || null
+  if (list) namesStore.groupSetsOf(listId)
+  groups.value = list?.groups ? [...list.groups] : []
+  groupSets.value = list?.groupSets ? [...list.groupSets] : []
+  activeGroupSet.value = namesStore.activeGroupSet(listId)
+}
+
+watch(
+  [selectedListId, () => namesStore.revision, () => namesStore.currentListId],
+  syncListState,
+  { immediate: true, flush: 'post' }
+)
+
+const activeGroupSetId = computed(() => activeGroupSet.value?.id || '')
+const groupSetOptions = computed(() => groupSets.value.map(set => ({
+  value: set.id,
+  label: set.id === activeGroupSetId.value ? `${set.name}${tr('（当前）', ' (current)')}` : set.name
+})))
+
+function switchGroupSet(id) {
+  namesStore.switchGroupSet(selectedListId.value, id)
+  syncListState()
+}
+
+function createGroupSet() {
+  const set = namesStore.createGroupSet(selectedListId.value, {})
+  syncListState()
+  if (set) showBanner({ message: tr('已新建分组表', 'Group sheet created'), privateDetail: set.name, icon: 'add-16-regular', type: 'success', duration: 5000 })
+}
+
+function regroup() {
+  const ok = window.confirm(tr('重新分组会新建一张分组表（复制当前组名与成员），小组积分从 0 开始；个人积分不受影响。继续吗？', 'Regrouping creates a new sheet with the current teams and resets team points to zero. Personal points stay. Continue?'))
+  if (!ok) return
+  const set = namesStore.createGroupSet(selectedListId.value, {})
+  syncListState()
+  if (!set) return
+  showBanner({
+    message: tr('已重新分组', 'Teams regrouped'),
+    privateDetail: set.name,
+    icon: 'arrow-shuffle-24-regular',
+    type: 'success',
+    duration: 8000
+  })
+}
+
+function renameGroupSet() {
+  const set = activeGroupSet.value
+  if (!set) return
+  const name = window.prompt(tr('分组表名称', 'Group sheet name'), set.name)
+  if (!name || !name.trim()) return
+  namesStore.renameGroupSet(selectedListId.value, set.id, name)
+  syncListState()
+}
+
+function removeGroupSet() {
+  const set = activeGroupSet.value
+  if (!set || groupSets.value.length <= 1) return
+  const ok = window.confirm(tr(`删除分组表「${set.name}」会同时删除这张表的小组积分（个人积分不动）。确定吗？`, `Deleting "${set.name}" also deletes its team points. Personal points stay. Continue?`))
+  if (!ok) return
+  pointsStore.dropGroupSet(selectedListId.value, set.id)
+  namesStore.deleteGroupSet(selectedListId.value, set.id)
+  syncListState()
+}
 
 function memberCount(groupId) {
   return namesStore.groupMemberCount(selectedListId.value, groupId)
@@ -160,12 +255,15 @@ function saveGroup() {
   } else {
     namesStore.addGroup(selectedListId.value, { id, name, enName })
   }
+  syncListState()
   showModal.value = false
 }
 
 function removeGroup(g) {
   if (window.confirm(t('deleteGroupConfirm', lang.value))) {
+    pointsStore.dropGroup(selectedListId.value, activeGroupSetId.value, g.id)
     namesStore.deleteGroup(selectedListId.value, g.id)
+    syncListState()
   }
 }
 </script>
@@ -224,6 +322,39 @@ function removeGroup(g) {
 .gm-toolbar .field {
   flex: 1;
   max-width: 360px;
+}
+
+.gm-groupset {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gs-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.gs-field {
+  flex: 1;
+  max-width: 360px;
+}
+
+.gs-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.gs-hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.6;
 }
 
 .gm-groups {

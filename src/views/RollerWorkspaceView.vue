@@ -44,6 +44,7 @@
         </Transition>
       </RouterView>
     </div>
+    <PointsQuickMenu />
   </div>
 </template>
 
@@ -51,12 +52,16 @@
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { pointerEffectsKey } from '../composables/usePointerEffects'
+import { usePointsNameClick } from '../composables/usePointsNameClick'
 import { useSettingsStore } from '../stores/settings'
 import { usePluginsStore } from '../plugins/store'
+import PointsQuickMenu from '../components/points/PointsQuickMenu.vue'
 import { rollerTools } from '../router/rollerTools'
 
 const route = useRoute()
 const { drawingCurrentRoute } = inject(pointerEffectsKey, {})
+// 8 个点名工具共用这一处委托监听：点中已揭晓的姓名就弹出加分菜单。
+usePointsNameClick()
 const settings = useSettingsStore()
 const plugins = usePluginsStore()
 const lang = computed(() => settings.settings.language === 'en' ? 'en' : 'zh')

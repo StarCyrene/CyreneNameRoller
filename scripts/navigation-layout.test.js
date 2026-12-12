@@ -19,12 +19,13 @@ test('primary navigation follows the approved secondary-menu order', () => {
   assert.ok(match, 'mainItems block is missing')
   assert.deepEqual(
     [...match[1].matchAll(/id: '([^']+)'/g)].map(item => item[1]),
-    ['roller', 'lottery', 'statistics', 'records', 'lists']
+    ['roller', 'lottery', 'statistics', 'points', 'records', 'lists']
   )
 })
 
 test('overlay menus own the approved child routes', () => {
   assert.match(navigationDock, /lottery:\s*\{[\s\S]*?to: '\/lottery\/draw'[\s\S]*?to: '\/lottery\/assign'/)
+  assert.match(navigationDock, /points:\s*\{[\s\S]*?to: '\/points\/leaderboard'[\s\S]*?to: '\/points\/history'[\s\S]*?to: '\/points\/manage'/)
   assert.match(navigationDock, /records:\s*\{[\s\S]*?to: '\/records'[\s\S]*?to: '\/lottery\/records'/)
   assert.match(navigationDock, /lists:\s*\{[\s\S]*?to: '\/lists'[\s\S]*?to: '\/group-manage'[\s\S]*?to: '\/lottery\/prizes'/)
   assert.match(navigationDock, /settings:\s*\{[\s\S]*?items:\s*settingsMenuItems\.value/)
@@ -47,6 +48,13 @@ test('plugin management remains one real route and is separate from plugin dock 
   assert.equal((navigationDock.match(/to="\/plugins"/g) || []).length, 1)
   assert.match(navigationDock, /:class="\{ active: pluginManagerActive \}"/)
   assert.match(navigationDock, /pageById\(route\.params\.pluginId, route\.params\.pageId\)\?\.location !== 'dock'/)
+})
+
+test('points routes sit between statistics and records', () => {
+  assert.equal(routeOrder('/points/leaderboard'), 450)
+  assert.equal(routeOrder('/points/history'), 460)
+  assert.equal(routeOrder('/points/manage'), 470)
+  assert.match(navigationDock, /path\.startsWith\('\/points'\)/)
 })
 
 test('route animation order follows the visible navigation', () => {
