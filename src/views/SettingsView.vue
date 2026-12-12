@@ -398,6 +398,20 @@
       </div>
       <div v-if="settings.ccicEnabled" class="setting-row">
         <div class="setting-label-group">
+          <span class="setting-label">{{ lang === 'en' ? 'Connection method' : '连接方式' }}</span>
+          <span class="setting-desc">{{ lang === 'en' ? 'URI is one-way: it can deliver commands but cannot query the timetable. gRPC is reserved for native clients and not built in yet.' : 'URI 是单向通道，只能投递命令、查不了课表；gRPC 目前留给原生客户端，尚未内置。' }}</span>
+        </div>
+        <FluentSelect :model-value="settings.ccicTransport" :options="ccicTransportOptions" width="260px" @update:model-value="onCcicTransportChange" />
+      </div>
+      <div v-if="settings.ccicEnabled" class="setting-row">
+        <div class="setting-label-group">
+          <span class="setting-label">{{ lang === 'en' ? 'Connection method' : '连接方式' }}</span>
+          <span class="setting-desc">{{ lang === 'en' ? 'URI is one-way: it can deliver commands but cannot query the timetable. gRPC is reserved for native clients and not built in yet.' : 'URI 是单向通道，只能投递命令、查不了课表；gRPC 目前留给原生客户端，尚未内置。' }}</span>
+        </div>
+        <FluentSelect :model-value="settings.ccicTransport" :options="ccicTransportOptions" width="260px" @update:model-value="onCcicTransportChange" />
+      </div>
+      <div v-if="settings.ccicEnabled" class="setting-row">
+        <div class="setting-label-group">
           <span class="setting-label">{{ lang === 'en' ? 'Port' : '连接端口' }}</span>
           <span class="setting-desc">{{ lang === 'en' ? 'Leave empty or 0 to auto-detect; fill in what you changed in ClassIsland' : '留空或填 0 自动探测；改过 ClassIsland 里的端口就填这里' }}</span>
         </div>
@@ -1025,6 +1039,18 @@ function reconnectCcic() {
   void ccicStore.initialize()
   void ccicStore.refreshLesson()
 }
+const ccicTransportOptions = computed(() => [
+  { value: 'auto', label: lang.value === 'en' ? 'Auto · WebSocket first' : '自动 · 优先 WebSocket', icon: 'fluent:arrow-sync-16-regular' },
+  { value: 'ws', label: 'WebSocket', icon: 'fluent:plug-connected-16-regular' },
+  { value: 'uri', label: lang.value === 'en' ? 'URI · one-way, desktop only' : 'URI · 单向，仅桌面端', icon: 'fluent:link-16-regular' }
+])
+
+function onCcicTransportChange(value) {
+  const mode = ['auto', 'ws', 'uri'].includes(value) ? value : 'auto'
+  update('ccicTransport', mode)
+  ccicStore.setTransport(mode)
+}
+
 function onCcicPortChange(value) {
   const digits = String(value ?? '').replace(/[^0-9]/g, '')
   const port = digits ? Number(digits) : 0

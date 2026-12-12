@@ -74,6 +74,7 @@ const DEFAULT_SETTINGS = {
   uriSchemeEnabled: false,
   ccicEnabled: true,
   ccicPort: 0,
+  ccicTransport: 'auto',
   ccicNotifyOnDraw: true,
   ccicNotifyTemplate: '恭喜 {name} 被抽中啦♪',
   ccicNotifySpeech: false,

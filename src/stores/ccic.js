@@ -34,7 +34,9 @@ export const useCcicStore = defineStore('ccic', () => {
         lesson.value = value
         syncForeignMode(value)
       })
-      ccicClient.setPreferredPort(useSettingsStore().settings.ccicPort)
+      const settings = useSettingsStore().settings
+      ccicClient.setPreferredPort(settings.ccicPort)
+      ccicClient.setTransport(settings.ccicTransport)
       await ccicClient.start()
       connected.value = ccicClient.connected
       port.value = ccicClient.port
@@ -51,6 +53,14 @@ export const useCcicStore = defineStore('ccic', () => {
     offLesson = null
     ccicClient.stop()
     connected.value = false
+  }
+
+  /** 切换连接方式后立即重连。 */
+  function setTransport(mode) {
+    ccicClient.setTransport(mode)
+    ccicClient.stop()
+    connected.value = false
+    void ccicClient.start()
   }
 
   /** 指定端口后立即重连（0 表示自动探测）。 */
@@ -123,17 +133,24 @@ export const useCcicStore = defineStore('ccic', () => {
       : DEFAULT_TEMPLATE
     const content = template.replaceAll('{name}', list.join(', '))
 
-    try {
-      const result = await ccicClient.notify({
-        title: '抽取结果',
-        titleDuration: 2,
-        content,
-        contentDuration: 15,
-        speech: settings.ccicNotifySpeech === true,
-        emphasize: true,
-        topmost: true
-      })
+    const payload = {
+      title: '抽取结果',
+      titleDuration: 2,
+      content,
+      contentDuration: 15,
+      speech: settings.ccicNotifySpeech === true,
+      emphasize: true,
+      topmost: true
+    }
 
+    try {
+      // URI 是单向通道：只能把请求递过去，拿不到播放回执。
+      if (ccicClient.transport === 'uri') {
+        const result = await ccicClient.notifyViaUri(payload)
+        return { sent: result.accepted, content, result, via: 'uri' }
+      }
+
+      const result = await ccicClient.notify(payload)
       return { sent: true, content, result }
     } catch (error) {
       console.warn('[ccic] 抽取结果播报失败:', error)
@@ -180,6 +197,7 @@ export const useCcicStore = defineStore('ccic', () => {
     isInClass,
     initialize,
     dispose,
+    setTransport,
     setPort,
     refreshLesson,
     announceDraw,

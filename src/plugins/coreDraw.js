@@ -40,7 +40,7 @@ export async function commitCoreStateTransaction({ statisticsStore, recordsStore
  * 给本次新增的抽取记录补上"哪一节课"，并返回被抽中的人名。
  * 记录顺序约定：新记录在最前面。
  */
-function stampDrawRecords(recordsStore, previousRecords) {
+export function stampDrawRecords(recordsStore, previousRecords) {
   const previousCount = Array.isArray(previousRecords) ? previousRecords.length : 0
   const delta = Math.max(0, recordsStore.records.length - previousCount)
   if (!delta) return []
@@ -64,7 +64,7 @@ function stampDrawRecords(recordsStore, previousRecords) {
   return names
 }
 
-async function announceDrawResult(names) {
+export async function announceDrawResult(names) {
   try {
     const ccicStore = useCcicStore()
     await ccicStore.announceDraw(names)
