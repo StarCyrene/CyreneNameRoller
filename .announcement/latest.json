@@ -1,5 +1,23 @@
 [
   {
+    "id": 14,
+    "title": {
+      "cn": "v26.5.0 正式发布",
+      "en": "v26.5.0 Is Now Officially Released"
+    },
+    "important": true,
+    "pinned": true,
+    "tag": {
+      "cn": "正式发布",
+      "en": "Release"
+    },
+    "time": "2026/12/13 07:00",
+    "content": {
+      "cn": "v26.5.0 正式发布！这一次，昔连把 ClassIsland 的课程与提醒借了过来，积分系统也终于有了「哪一节课」的记忆。\n\n本次更新重点包括：\n\n- 新增积分系统：点名点击加分、光荣榜、积分历史与手动管理（感谢 @LeafS825）\n- 抽人记录与加分记录都会记下所属课程；课间或没有课程时归入「其他」\n- 抽人记录保持只读，加分时可以在快捷菜单里改选课程\n- 昔连插件上线：WebSocket / URI / gRPC 三通道，抽取结果交给 ClassIsland 播报\n- 抽取结果正文时长可调（5~30 秒，默认 10），标题固定 2 秒\n- 外语课自动切换外语名；默认 WebSocket 长连接，30 秒心跳、60 秒课程轮询\n\n详细内容可在「设置 → 更新日志」查看。欢迎通过 GitHub Issues 反馈问题与建议。\n\n——这应该是 2026 年的最后一个版本啦，花朵收好了种子，故事也收好了这一年的涟漪。提前祝贺各位新年快乐，愿明天如约而至♪",
+      "en": "v26.5.0 is now officially released! This time CCIC borrows ClassIsland's timetable and notifications, and the points system finally remembers which lesson each entry belongs to.\n\nHighlights include:/n/n- A new points system: click-to-award, leaderboard, history, and manual management (thanks to @LeafS825)\n- Draw records and points entries both carry the lesson they happened in; breaks and empty slots fall back to \"Other\"\n- Draw records stay read-only, while points can be re-tagged from the quick menu\n- The CCIC plugin ships: WebSocket, URI, and gRPC channels, delivering draw results to ClassIsland\n- Configurable body duration for draw notifications (5–30s, default 10); the title stays 2 seconds\n- Foreign-language lessons switch to foreign names automatically; WebSocket long connection by default, 30s heartbeat, 60s lesson polling\n\nSee Settings → Changelog for details, and use GitHub Issues for feedback.\n\nThis should be the last release of 2026 — flowers have kept their seeds, and the story has kept the ripples of this whole year. Happy New Year in advance♪"
+    }
+  },
+  {
     "id": 13,
     "title": {
       "cn": "v26.4.0 正式发布",
