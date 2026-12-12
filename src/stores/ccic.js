@@ -126,7 +126,14 @@ export const useCcicStore = defineStore('ccic', () => {
     const list = (Array.isArray(names) ? names : [names]).map(name => String(name || '').trim()).filter(Boolean)
     if (!list.length) return { sent: false, reason: 'empty' }
     if (!settings.ccicNotifyOnDraw) return { sent: false, reason: 'disabled' }
-    if (!ccicClient.connected) return { sent: false, reason: 'offline' }
+    if (!ccicClient.connected) {
+      await ccicClient.start()
+      connected.value = ccicClient.connected
+      if (!ccicClient.connected) {
+        console.warn('[ccic] 播报失败：尚未连接', ccicClient.lastError)
+        return { sent: false, reason: ccicClient.lastError || 'offline' }
+      }
+    }
 
     const template = String(settings.ccicNotifyTemplate || '').includes('{name}')
       ? String(settings.ccicNotifyTemplate)

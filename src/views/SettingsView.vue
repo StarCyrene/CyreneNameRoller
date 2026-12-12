@@ -399,14 +399,7 @@
       <div v-if="settings.ccicEnabled" class="setting-row">
         <div class="setting-label-group">
           <span class="setting-label">{{ lang === 'en' ? 'Connection method' : '连接方式' }}</span>
-          <span class="setting-desc">{{ lang === 'en' ? 'URI is one-way: it can deliver commands but cannot query the timetable. gRPC is reserved for native clients and not built in yet.' : 'URI 是单向通道，只能投递命令、查不了课表；gRPC 目前留给原生客户端，尚未内置。' }}</span>
-        </div>
-        <FluentSelect :model-value="settings.ccicTransport" :options="ccicTransportOptions" width="260px" @update:model-value="onCcicTransportChange" />
-      </div>
-      <div v-if="settings.ccicEnabled" class="setting-row">
-        <div class="setting-label-group">
-          <span class="setting-label">{{ lang === 'en' ? 'Connection method' : '连接方式' }}</span>
-          <span class="setting-desc">{{ lang === 'en' ? 'URI is one-way: it can deliver commands but cannot query the timetable. gRPC is reserved for native clients and not built in yet.' : 'URI 是单向通道，只能投递命令、查不了课表；gRPC 目前留给原生客户端，尚未内置。' }}</span>
+          <span class="setting-desc">{{ lang === 'en' ? 'URI is one-way: it can deliver commands but cannot query the timetable. gRPC needs a native client and is reserved for a later release.' : 'URI 是单向通道，只能投递命令、查不了课表；gRPC 需要原生客户端，留待后续版本接入。' }}</span>
         </div>
         <FluentSelect :model-value="settings.ccicTransport" :options="ccicTransportOptions" width="260px" @update:model-value="onCcicTransportChange" />
       </div>
@@ -417,6 +410,16 @@
         </div>
         <FluentInput :model-value="settings.ccicPort ? String(settings.ccicPort) : ''" :placeholder="lang === 'en' ? 'Auto' : '自动'"
           width="160px" @update:model-value="onCcicPortChange" />
+      </div>
+      <div v-if="settings.ccicEnabled" class="setting-row">
+        <div class="setting-label-group">
+          <span class="setting-label">{{ lang === 'en' ? 'Send a test notification' : '发送测试通知' }}</span>
+          <span class="setting-desc">{{ lang === 'en' ? 'Checks the whole chain: transport, port and whether ClassIsland accepts it.' : '一次性验证通道、端口和 ClassIsland 是否收下这条提醒。' }}</span>
+        </div>
+        <FluentButton variant="secondary" size="sm" @click="testCcicNotify">
+          <FluentIcon icon="send-16-regular" :width="14" />
+          {{ lang === 'en' ? 'Test' : '测试一下' }}
+        </FluentButton>
       </div>
       <Transition name="toggle-expand">
         <div v-if="settings.ccicEnabled" class="ccic-settings">
@@ -1042,13 +1045,37 @@ function reconnectCcic() {
 const ccicTransportOptions = computed(() => [
   { value: 'auto', label: lang.value === 'en' ? 'Auto · WebSocket first' : '自动 · 优先 WebSocket', icon: 'fluent:arrow-sync-16-regular' },
   { value: 'ws', label: 'WebSocket', icon: 'fluent:plug-connected-16-regular' },
-  { value: 'uri', label: lang.value === 'en' ? 'URI · one-way, desktop only' : 'URI · 单向，仅桌面端', icon: 'fluent:link-16-regular' }
+  { value: 'uri', label: lang.value === 'en' ? 'URI · one-way, desktop only' : 'URI · 单向，仅桌面端', icon: 'fluent:link-16-regular' },
+  { value: 'grpc', label: lang.value === 'en' ? 'gRPC · reserved, not wired yet' : 'gRPC · 预留，尚未接入', icon: 'fluent:server-16-regular' }
 ])
 
 function onCcicTransportChange(value) {
-  const mode = ['auto', 'ws', 'uri'].includes(value) ? value : 'auto'
+  const mode = ['auto', 'ws', 'uri', 'grpc'].includes(value) ? value : 'auto'
+  if (mode === 'grpc') {
+    showBanner({
+      message: lang.value === 'en'
+        ? 'The gRPC client is not wired into the desktop build yet; falling back to WebSocket.'
+        : 'gRPC 客户端还没接进桌面端，已先回退到 WebSocket。',
+      icon: 'info-16-regular',
+      type: 'info',
+      duration: 5000
+    })
+  }
   update('ccicTransport', mode)
   ccicStore.setTransport(mode)
+}
+
+async function testCcicNotify() {
+  const result = await ccicStore.announceDraw([lang.value === 'en' ? 'Test' : '测试同学'])
+  const ok = result?.sent
+  showBanner({
+    message: ok
+      ? (lang.value === 'en' ? 'Test notification sent.' : '测试通知已发出，ClassIsland 那边应该会弹出来。')
+      : (lang.value === 'en' ? `Failed: ${result?.reason || 'unknown'}` : `发送失败：${result?.reason || '未知原因'}`),
+    icon: ok ? 'checkmark-circle-16-regular' : 'warning-16-regular',
+    type: ok ? 'success' : 'warning',
+    duration: 6000
+  })
 }
 
 function onCcicPortChange(value) {
