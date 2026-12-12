@@ -377,6 +377,74 @@
     </FluentCard>
 
     <!-- 数据管理 -->
+    <!-- ClassIsland 联动 -->
+    <FluentCard v-if="section === 'integration'" class="settings-section">
+      <h3 class="section-title"><FluentIcon icon="link-24-regular" :width="20" /> {{ lang === 'en' ? 'ClassIsland Integration' : 'ClassIsland 联动' }}</h3>
+      <p class="ccic-intro">{{ lang === 'en'
+        ? 'Talks to ClassIsland through the CyreneClassIslandConnector (CCIC) plugin. Every channel listens on this machine only, and nothing is exposed to the internet.'
+        : '通过 ClassIsland 的「昔连」插件交换数据：抽取结果播报、外语课自动切换、记录所属课程。所有通道只在本机回环地址上监听，不对外开放。' }}</p>
+      <div class="setting-row ccic-row">
+        <div class="setting-label-group">
+          <span class="setting-label">{{ lang === 'en' ? 'Connect to ClassIsland (CCIC)' : '昔连 · 连接 ClassIsland' }}</span>
+          <span class="setting-desc">{{ ccicStatusText }}</span>
+        </div>
+        <div class="uri-setting-actions">
+          <FluentButton variant="secondary" size="sm" @click="reconnectCcic">
+            <FluentIcon icon="arrow-sync-16-regular" :width="14" />
+            {{ lang === 'en' ? 'Reconnect' : '重新连接' }}
+          </FluentButton>
+          <FluentToggle :model-value="settings.ccicEnabled" :aria-label="lang === 'en' ? 'Connect to ClassIsland' : '连接 ClassIsland'" @update:model-value="onCcicToggle" />
+        </div>
+      </div>
+      <div v-if="settings.ccicEnabled" class="setting-row">
+        <div class="setting-label-group">
+          <span class="setting-label">{{ lang === 'en' ? 'Port' : '连接端口' }}</span>
+          <span class="setting-desc">{{ lang === 'en' ? 'Leave empty or 0 to auto-detect; fill in what you changed in ClassIsland' : '留空或填 0 自动探测；改过 ClassIsland 里的端口就填这里' }}</span>
+        </div>
+        <FluentInput :model-value="settings.ccicPort ? String(settings.ccicPort) : ''" :placeholder="lang === 'en' ? 'Auto' : '自动'"
+          width="160px" @update:model-value="onCcicPortChange" />
+      </div>
+      <Transition name="toggle-expand">
+        <div v-if="settings.ccicEnabled" class="ccic-settings">
+          <div class="setting-row">
+            <div class="setting-label-group">
+              <span class="setting-label">{{ lang === 'en' ? 'Announce result on ClassIsland' : '抽取结束后在 ClassIsland 播报结果' }}</span>
+              <span class="setting-desc">{{ lang === 'en' ? 'Title lasts 2s, content 15s, always emphasized and topmost' : '标题「抽取结果」2 秒，正文 15 秒，固定置顶与强调' }}</span>
+            </div>
+            <FluentToggle :model-value="settings.ccicNotifyOnDraw" @update:model-value="update('ccicNotifyOnDraw', $event)" />
+          </div>
+          <div v-if="settings.ccicNotifyOnDraw" class="setting-row ccic-template-row">
+            <div class="setting-label-group">
+              <span class="setting-label">{{ lang === 'en' ? 'Notification text' : '通知内容格式' }}</span>
+              <span class="setting-desc">{{ lang === 'en' ? 'Must contain {name}; multiple names join with ", " without the draw mode' : '必须包含 {name}，多个名字用「, 」并列，不包含抽奖模式' }}</span>
+            </div>
+            <FluentInput :model-value="settings.ccicNotifyTemplate" width="320px" @update:model-value="onCcicTemplateChange" />
+          </div>
+          <div v-if="settings.ccicNotifyOnDraw" class="setting-row">
+            <div class="setting-label-group">
+              <span class="setting-label">{{ lang === 'en' ? 'Read the result aloud' : '语音播报抽取结果' }}</span>
+              <span class="setting-desc">{{ lang === 'en' ? 'Uses the speech settings configured in ClassIsland' : '使用 ClassIsland 里配置的语音设置' }}</span>
+            </div>
+            <FluentToggle :model-value="settings.ccicNotifySpeech" @update:model-value="update('ccicNotifySpeech', $event)" />
+          </div>
+          <div class="setting-row">
+            <div class="setting-label-group">
+              <span class="setting-label">{{ lang === 'en' ? 'Auto English mode in foreign language class' : '外语课自动切换外语名模式' }}</span>
+              <span class="setting-desc">{{ lang === 'en' ? 'Switches to English names while the current subject matches the foreign language class' : '当前课程与下面的外语课名称一致时，自动改用外语名抽取' }}</span>
+            </div>
+            <FluentToggle :model-value="settings.ccicForeignModeEnabled" @update:model-value="update('ccicForeignModeEnabled', $event)" />
+          </div>
+          <div v-if="settings.ccicForeignModeEnabled" class="setting-row">
+            <div class="setting-label-group">
+              <span class="setting-label">{{ lang === 'en' ? 'Foreign language class name' : '外语课在 ClassIsland 中的名称' }}</span>
+              <span class="setting-desc">{{ lang === 'en' ? 'Must match the subject name in the timetable, e.g. English' : '需与课表里的科目名一致，例如：英语' }}</span>
+            </div>
+            <FluentInput :model-value="settings.ccicForeignSubjectName" width="180px" @update:model-value="update('ccicForeignSubjectName', $event)" />
+          </div>
+        </div>
+      </Transition>
+    </FluentCard>
+
     <FluentCard v-if="section === 'data'" class="settings-section">
       <h3 class="section-title"><FluentIcon icon="database-24-regular" :width="20" /> {{ lang === 'en' ? 'Data' : '数据管理' }}</h3>
       <div class="setting-row">
@@ -670,6 +738,7 @@ import { useNamesStore } from '../stores/names'
 import { useSettingsStore } from '../stores/settings'
 import { usePluginsStore } from '../plugins/store'
 import { useStatisticsStore } from '../stores/statistics'
+import { useCcicStore } from '../stores/ccic'
 import { getCoreClient } from '../core/client'
 import { rollerTools } from '../router/rollerTools'
 import { dataBridge } from '../utils/dataBridge'
@@ -785,8 +854,8 @@ watch(() => settings.value.floatingWindowOpacity, value => {
 const localeChoice = computed(() => interfaceLanguage(settings.value))
 const localeOptions = [...NATIVE_LANGUAGES, ...EXTRA_LANGUAGES]
 const extraLanguageHint = computed(() => lang.value === 'en'
-  ? 'Beta languages use Microsoft Edge to translate the interface. Names, lists, prizes and records are never sent. Encrypted translations can be reused offline.'
-  : 'Beta 语言由 Microsoft Edge 翻译界面文字，名单、奖品与记录不会上传。译文在本机加密保存，离线时可继续使用。')
+  ? 'Beta languages are any language other than Simplified Chinese and English. They are translated by Microsoft Edge, so the wording may be inaccurate. Names, lists, prizes and records are never sent, and cached translations keep working offline.'
+  : 'Beta 语言指除简体中文与 English 以外的语言，由 Microsoft Edge 翻译，译文不一定准确。名单、奖品与记录不会上传，译文在本机加密保存，离线时仍可使用。')
 async function changeInterfaceLanguage(value) {
   try {
     await settingsStore.setInterfaceLanguage(value)
@@ -928,6 +997,53 @@ const pwModalHint = computed(() => {
 })
 
 function update(key, value) { return settingsStore.update(key, value) }
+
+// —— 昔连 CCIC ——
+const ccicStore = useCcicStore()
+const ccicStatusText = computed(() => {
+  if (!settings.value.ccicEnabled) return lang.value === 'en' ? 'Disabled' : '未启用'
+  if (ccicStore.connected) {
+    const subject = ccicStore.currentSubject
+    const suffix = subject ? (lang.value === 'en' ? ` · current: ${subject}` : ` · 当前课程：${subject}`) : ''
+    return (lang.value === 'en' ? `Connected on port ${ccicStore.port}` : `已连接 ClassIsland（端口 ${ccicStore.port}）`) + suffix
+  }
+  return ccicStore.error
+    ? (lang.value === 'en' ? `Not connected: ${ccicStore.error}` : `未连接：${ccicStore.error}`)
+    : (lang.value === 'en' ? 'Looking for ClassIsland…' : '正在寻找 ClassIsland…')
+})
+function onCcicToggle(value) {
+  update('ccicEnabled', value)
+  if (value) void ccicStore.initialize()
+  else ccicStore.dispose()
+}
+function reconnectCcic() {
+  if (!settings.value.ccicEnabled) {
+    update('ccicEnabled', true)
+    void ccicStore.initialize()
+    return
+  }
+  void ccicStore.initialize()
+  void ccicStore.refreshLesson()
+}
+function onCcicPortChange(value) {
+  const digits = String(value ?? '').replace(/[^0-9]/g, '')
+  const port = digits ? Number(digits) : 0
+  update('ccicPort', port)
+  ccicStore.setPort(port)
+}
+
+function onCcicTemplateChange(value) {  const text = String(value ?? '')
+  if (text && !text.includes('{name}')) {
+    showBanner({
+      message: lang.value === 'en' ? 'The text must contain {name}' : '通知内容必须包含 {name}',
+      icon: 'warning-16-regular',
+      type: 'warning',
+      duration: 4000
+    })
+    return
+  }
+  update('ccicNotifyTemplate', text)
+}
 
 function onAutoStopDurationChange(value) {
   update('autoStopDuration', normalizeAutoStopDuration(value))
@@ -1528,6 +1644,7 @@ function onBalanceEnabledChange(enabled) {
 .readonly-id { max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .setting-label-group { display: flex; flex-direction: column; gap: 2px; }
 .setting-desc { font-size: 12px; color: var(--text-muted); }
+.ccic-intro { font-size: 12px; color: var(--text-muted); margin: -8px 0 16px; line-height: 1.7; max-width: 640px; }
 .language-setting { align-items: flex-start; }
 .language-setting .setting-desc { max-width: 540px; margin: 2px 0 0; line-height: 1.6; }
 .language-controls { display: grid; justify-items: end; gap: 5px; flex: 0 0 clamp(140px, 29%, 200px); }

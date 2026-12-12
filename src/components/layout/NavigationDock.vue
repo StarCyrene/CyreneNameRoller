@@ -371,6 +371,7 @@ const settingsMenuItems = computed(() => [
   { id: 'appearance', label: lang.value === 'en' ? 'Appearance' : '外观', icon: 'color-20-regular', to: '/settings/appearance' },
   { id: 'features', label: lang.value === 'en' ? 'Features' : '功能', icon: 'play-20-regular', to: '/settings/features' },
   { id: 'tts', label: lang.value === 'en' ? 'Voice' : '语音', icon: 'megaphone-20-regular', to: '/settings/tts' },
+  { id: 'integration', label: lang.value === 'en' ? 'ClassIsland' : '联动', icon: 'link-20-regular', to: '/settings/integration' },
   { id: 'data', label: lang.value === 'en' ? 'Data' : '数据', icon: 'database-20-regular', to: '/settings/data' }
 ])
 

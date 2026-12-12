@@ -11,6 +11,7 @@
         <span class="rh-time">{{ lang === 'en' ? 'Time' : '时间' }}</span>
         <span class="rh-name">{{ lang === 'en' ? 'Name' : '姓名' }}</span>
         <span class="rh-list">{{ lang === 'en' ? 'List' : '名单' }}</span>
+        <span class="rh-lesson">{{ lang === 'en' ? 'Lesson' : '课程' }}</span>
         <span class="rh-source">{{ lang === 'en' ? 'Source' : '来源' }}</span>
       </div>
       <div class="records-list" ref="listRef" data-swarm-live-region>
@@ -18,6 +19,7 @@
           <span class="ri-time">{{ formatTime(rec.time) }}</span>
           <span class="ri-name" data-i18n-private-attrs="title" :translate="resolveName(rec) ? 'no' : null" :title="recordIdentity(rec)">{{ resolveName(rec) || (lang === 'en' ? 'Deleted person' : '已删除成员') }}</span>
           <span class="ri-list" :translate="resolveList(rec) ? 'no' : null">{{ resolveList(rec) || (lang === 'en' ? 'Deleted list' : '已删除名单') }}</span>
+          <span class="ri-lesson" :translate="lessonLabel(rec) ? 'no' : null">{{ lessonLabel(rec) }}</span>
           <span class="ri-source" :translate="isPrivateSource(rec) ? 'no' : null">{{ sourceLabel(rec) }}</span>
         </div>
         <div v-if="records.length === 0" class="records-empty">
@@ -44,6 +46,12 @@ const lang = computed(() => settingsStore.settings.language)
 const records = computed(() => recordsStore.records)
 const listRef = ref(null)
 const sourceLabel = record => recordSourceLabel(record.source, lang.value, record.pluginId)
+// 抽取时所在的课程（由昔连 CCIC 提供）；旧记录没有这个字段时留空。
+const lessonLabel = record => {
+  const lesson = record?.lesson
+  if (!lesson || !lesson.subject) return ''
+  return lesson.index ? `${lesson.subject}（第${lesson.index}节）` : lesson.subject
+}
 const isPrivateSource = record => !!record.source && record.source !== 'card' && !isCoreDrawSource(record.source)
 
 function formatTime(ts) {
@@ -86,7 +94,7 @@ onMounted(() => {
 }
 
 .records-card {
-  --record-columns: min(180px, 30%) minmax(0, 1fr) min(140px, 24%) min(120px, 21%);
+  --record-columns: min(160px, 26%) minmax(0, 1fr) min(120px, 20%) min(96px, 16%) min(96px, 16%);
   padding: 0;
   overflow: hidden;
 }
