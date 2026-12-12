@@ -396,6 +396,16 @@
           <FluentToggle :model-value="settings.ccicEnabled" :aria-label="lang === 'en' ? 'Connect to ClassIsland' : '连接 ClassIsland'" @update:model-value="onCcicToggle" />
         </div>
       </div>
+      <div v-if="settings.ccicEnabled && !ccicStore.connected" class="setting-row">
+        <div class="setting-label-group">
+          <span class="setting-label">{{ lang === 'en' ? 'Install the CCIC plugin' : '安装昔连插件' }}</span>
+          <span class="setting-desc">{{ lang === 'en' ? 'Not connected yet? Start by installing the plugin into ClassIsland.' : '还连不上？先把插件装进 ClassIsland 吧。' }}</span>
+        </div>
+        <FluentButton variant="secondary" size="sm" :disabled="pluginDownloading" @click="onDownloadPlugin">
+          <FluentIcon icon="arrow-download-16-regular" :width="14" />
+          {{ pluginDownloading ? (lang === 'en' ? 'Downloading…' : '下载中…') : (lang === 'en' ? 'Download plugin' : '下载插件') }}
+        </FluentButton>
+      </div>
       <div v-if="settings.ccicEnabled" class="setting-row">
         <div class="setting-label-group">
           <span class="setting-label">{{ lang === 'en' ? 'Connection method' : '连接方式' }}</span>
@@ -651,7 +661,31 @@
       <template #footer>
         <FluentButton variant="secondary" size="sm" @click="showPwModal = false">{{ lang === 'en' ? 'Cancel' : '取消' }}</FluentButton>
         <FluentButton variant="primary" size="sm" @click="confirmPassword">{{ lang === 'en' ? 'Confirm' : '确认' }}</FluentButton>
-      </template>
+        <Teleport to="body">
+    <div v-if="pluginDialog" class="ccic-mask" @click.self="pluginDialog = false">
+      <div class="ccic-modal" role="dialog" aria-modal="true">
+        <h3 class="ccic-modal-title">{{ lang === 'en' ? 'Plugin downloaded' : '插件已经下载好啦' }}</h3>
+        <p class="ccic-modal-text">
+          {{ lang === 'en' ? 'Three steps and you are done:' : '接下来三步就好：' }}
+        </p>
+        <ol class="ccic-modal-steps">
+          <li>{{ lang === 'en' ? 'Open ClassIsland' : '打开 ClassIsland' }}</li>
+          <li>{{ lang === 'en' ? 'Settings → Plugins' : '应用设置 → 插件' }}</li>
+          <li>
+            {{ lang === 'en' ? 'Choose “Install from local” and pick' : '选择“从本地安装”，选中' }}
+            <code translate="no">{{ pluginSavedName }}</code>
+          </li>
+        </ol>
+        <p class="ccic-modal-hint">
+          {{ lang === 'en' ? 'Once installed, this page will connect by itself.' : '装好后回到这里，连接状态会自己变成「已连接」呢。' }}
+        </p>
+        <FluentButton variant="primary" @click="pluginDialog = false">
+          {{ lang === 'en' ? 'Got it' : '知道啦' }}
+        </FluentButton>
+      </div>
+    </div>
+  </Teleport>
+</template>
     </FluentModal>
 
     <FloatingImageCropper v-model="showFloatingCropper" :source="floatingCropSource" :lang="lang" @save="saveFloatingWindowImage" />
@@ -794,6 +828,7 @@ import { useNamesStore } from '../stores/names'
 import { useSettingsStore } from '../stores/settings'
 import { usePluginsStore } from '../plugins/store'
 import { useStatisticsStore } from '../stores/statistics'
+import { downloadPlugin, savePluginFile } from '../utils/ccicPlugin'
 import { useCcicStore } from '../stores/ccic'
 import { getCoreClient } from '../core/client'
 import { rollerTools } from '../router/rollerTools'
@@ -1056,6 +1091,31 @@ function update(key, value) { return settingsStore.update(key, value) }
 
 // —— 昔连 CCIC ——
 const ccicStore = useCcicStore()
+const pluginDownloading = ref(false)
+const pluginDialog = ref(false)
+const pluginSavedName = ref('')
+
+async function onDownloadPlugin() {
+  if (pluginDownloading.value) return
+  pluginDownloading.value = true
+  try {
+    const blob = await downloadPlugin()
+    const result = await savePluginFile(blob)
+    pluginSavedName.value = result.name || 'CyreneClassIslandConnector.cipx'
+    pluginDialog.value = true
+  } catch (error) {
+    showBanner({
+      message: lang.value === 'en'
+        ? `Download failed: ${error?.message || error}`
+        : `插件下载失败：${error?.message || error}`,
+      icon: 'warning-16-regular',
+      type: 'warning',
+      duration: 6000
+    })
+  } finally {
+    pluginDownloading.value = false
+  }
+}
 const ccicStatusText = computed(() => {
   if (!settings.value.ccicEnabled) return lang.value === 'en' ? 'Disabled' : '未启用'
   if (ccicStore.connected) {
@@ -1731,6 +1791,13 @@ function onBalanceEnabledChange(enabled) {
 </script>
 
 <style scoped>
+.ccic-mask { position: fixed; inset: 0; z-index: 4000; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(0, 0, 0, 0.42); backdrop-filter: blur(2px); }
+.ccic-modal { width: min(440px, 100%); padding: 22px 24px; border-radius: 14px; background: var(--surface-1, #1f1f23); border: 1px solid var(--border-subtle, rgba(255,255,255,0.12)); box-shadow: 0 18px 48px rgba(0,0,0,0.42); }
+.ccic-modal-title { margin: 0 0 10px; font-size: 16px; font-weight: 600; color: var(--text-primary); }
+.ccic-modal-text { margin: 0 0 8px; font-size: 13px; color: var(--text-muted); }
+.ccic-modal-steps { margin: 0 0 12px; padding-left: 20px; font-size: 13px; line-height: 1.9; color: var(--text-primary); }
+.ccic-modal-steps code { padding: 2px 6px; border-radius: 5px; background: rgba(255,255,255,0.08); font-size: 12px; }
+.ccic-modal-hint { margin: 0 0 16px; font-size: 12px; color: var(--text-muted); }
 .ccic-duration-control { display: flex; align-items: center; gap: 10px; flex: none; }
 .ccic-duration-range { width: 180px; }
 .ccic-duration-value { font-size: 12px; color: var(--text-muted); min-width: 32px; text-align: right; font-variant-numeric: tabular-nums; }
