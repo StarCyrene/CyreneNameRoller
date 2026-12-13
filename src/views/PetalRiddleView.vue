@@ -85,11 +85,11 @@
 <script setup>
 import I18nDataSelect from '../components/I18nDataSelect.vue'
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
-import { useNamesStore } from '../stores/names'
-import { useSettingsStore } from '../stores/settings'
-import { usePluginsStore } from '../plugins/store'
-import { dataBridge } from '../utils/dataBridge'
-import { normalizeCyreneBalanceSettings } from '../utils/cyrene-balance'
+import { useNamesStore } from '../stores/names.js'
+import { useSettingsStore } from '../stores/settings.js'
+import { usePluginsStore } from '../plugins/store.js'
+import { dataBridge } from '../utils/dataBridge.js'
+import { normalizeCyreneBalanceSettings } from '../utils/cyrene-balance.js'
 import { createPetalRiddle, matchesPetalGuess, nextPetal } from '../utils/petalRiddle.mjs'
 import VerifiedResult from '../components/roller/VerifiedResult.vue'
 

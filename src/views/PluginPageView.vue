@@ -46,8 +46,8 @@
 <script setup>
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useSettingsStore } from '../stores/settings'
-import { usePluginsStore } from '../plugins/store'
+import { useSettingsStore } from '../stores/settings.js'
+import { usePluginsStore } from '../plugins/store.js'
 import PluginSettingsPanel from '../components/plugins/PluginSettingsPanel.vue'
 
 const route = useRoute()

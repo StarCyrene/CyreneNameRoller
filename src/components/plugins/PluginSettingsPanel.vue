@@ -106,8 +106,8 @@
 
 <script setup>
 import { computed, inject, onMounted, reactive, ref, watch } from 'vue'
-import { useSettingsStore } from '../../stores/settings'
-import { usePluginsStore } from '../../plugins/store'
+import { useSettingsStore } from '../../stores/settings.js'
+import { usePluginsStore } from '../../plugins/store.js'
 
 const props = defineProps({
   pluginId: { type: String, required: true },

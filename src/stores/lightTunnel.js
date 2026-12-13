@@ -1,8 +1,8 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
-import { usePluginsStore } from '../plugins/store'
-import { useSettingsStore } from './settings'
-import { dataBridge } from '../utils/dataBridge'
+import { usePluginsStore } from '../plugins/store.js'
+import { useSettingsStore } from './settings.js'
+import { dataBridge } from '../utils/dataBridge.js'
 
 // A projection round survives tool switches. Revealing another name reads
 // the original receipt; it never submits a second draw.

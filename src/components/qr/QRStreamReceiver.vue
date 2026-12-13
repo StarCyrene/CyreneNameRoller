@@ -36,9 +36,9 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import ReceiverWorker from '../../workers/qrReceiver.worker.ts?worker'
-import { useSettingsStore } from '../../stores/settings'
-import { getDesktopPlatform } from '../../utils/desktopRuntime'
-import { tauriAPI } from '../../utils/tauriAPI'
+import { useSettingsStore } from '../../stores/settings.js'
+import { getDesktopPlatform } from '../../utils/desktopRuntime.js'
+import { tauriAPI } from '../../utils/tauriAPI.js'
 
 const props = defineProps({ english: { type: Boolean, default: undefined } })
 const emit = defineEmits(['success'])

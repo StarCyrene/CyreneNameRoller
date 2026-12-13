@@ -61,10 +61,10 @@
 <script setup>
 import { computed, inject, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { usePrizesStore } from '../stores/prizes'
-import { useSettingsStore } from '../stores/settings'
-import { emitFileNotice, openTextFile, saveTextFile } from '../utils/desktopFiles'
-import { parsePrizeListCsv, serializePrizeListCsv } from '../utils/prizeCsv'
+import { usePrizesStore } from '../stores/prizes.js'
+import { useSettingsStore } from '../stores/settings.js'
+import { emitFileNotice, openTextFile, saveTextFile } from '../utils/desktopFiles.js'
+import { parsePrizeListCsv, serializePrizeListCsv } from '../utils/prizeCsv.js'
 
 const router = useRouter()
 const prizes = usePrizesStore()

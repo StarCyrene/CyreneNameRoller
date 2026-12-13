@@ -77,9 +77,9 @@
 <script setup>
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { useNamesStore } from '../../stores/names'
-import { usePointsStore } from '../../stores/points'
-import { useSettingsStore } from '../../stores/settings'
+import { useNamesStore } from '../../stores/names.js'
+import { usePointsStore } from '../../stores/points.js'
+import { useSettingsStore } from '../../stores/settings.js'
 import {
   POINTS_DELTA_MAX,
   POINTS_DELTA_MIN,
@@ -89,7 +89,7 @@ import {
   signedScore
 } from '../../utils/pointsMath.js'
 import { closePointsQuickMenu, pointsQuickMenu } from '../../composables/usePointsNameClick.js'
-import { readLessonSnapshot, useCcicStore } from '../../stores/ccic'
+import { readLessonSnapshot, useCcicStore } from '../../stores/ccic.js'
 
 const SUBJECT_STORAGE_KEY = 'points-quick-subject'
 

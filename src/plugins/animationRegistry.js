@@ -1,5 +1,5 @@
-import { decodePluginFile, MAX_PLUGIN_ANIMATION_ACTIVE_MS, normalizeAnimationPack } from './package'
-import { animationEnabled } from '../utils/animation'
+import { decodePluginFile, MAX_PLUGIN_ANIMATION_ACTIVE_MS, normalizeAnimationPack } from './package.js'
+import { animationEnabled } from '../utils/animation.js'
 import { gsap } from 'gsap'
 
 const VALUE_SEPARATOR = '::'

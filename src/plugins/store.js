@@ -1,34 +1,34 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import { dataBridge } from '../utils/dataBridge'
-import { useNamesStore } from '../stores/names'
-import { useRecordsStore } from '../stores/records'
-import { useStatisticsStore } from '../stores/statistics'
-import { useSettingsStore } from '../stores/settings'
-import { ALGORITHM_NAME, ALGORITHM_VERSION, DEFAULT_CYRENE_BALANCE_SETTINGS, TARGET_GAP, normalizeCyreneBalanceSettings } from '../utils/cyrene-balance'
-import { getCoreClient } from '../core/client'
-import { emitPluginEvent } from './eventBus'
+import { dataBridge } from '../utils/dataBridge.js'
+import { useNamesStore } from '../stores/names.js'
+import { useRecordsStore } from '../stores/records.js'
+import { useStatisticsStore } from '../stores/statistics.js'
+import { useSettingsStore } from '../stores/settings.js'
+import { ALGORITHM_NAME, ALGORITHM_VERSION, DEFAULT_CYRENE_BALANCE_SETTINGS, TARGET_GAP, normalizeCyreneBalanceSettings } from '../utils/cyrene-balance.js'
+import { getCoreClient } from '../core/client.js'
+import { emitPluginEvent } from './eventBus.js'
 import {
   parsePluginPackage,
   satisfiesPluginVersion,
   isPluginActivatable
-} from './package'
+} from './package.js'
 import {
   PLUGIN_DOWNLOAD_SOURCES,
   pluginListCandidates,
   pluginSourceCandidates
-} from './constants'
-import { PluginRuntime } from './runtime'
-import { PluginAnimationRegistry } from './animationRegistry'
-import { PluginPlatformBridge } from './platform'
+} from './constants.js'
+import { PluginRuntime } from './runtime.js'
+import { PluginAnimationRegistry } from './animationRegistry.js'
+import { PluginPlatformBridge } from './platform.js'
 import { AuditLog } from './permissions.js'
 import { isTauri, tauriAPI } from '../utils/tauriAPI.js'
-import { repositorySlug, resolveCatalogRelease, fetchRepositoryOwner } from './catalog'
-import { validateCoreDrawArgs } from './coreDraw'
-import { getComponentTarget } from './ui/componentRegistry'
-import { styleVarsForTarget } from './ui/stylePolicy'
-import { PluginFontRegistry } from './ui/fontRegistry'
-import { overrideStateForTarget } from './ui/overridePolicy'
+import { repositorySlug, resolveCatalogRelease, fetchRepositoryOwner } from './catalog.js'
+import { validateCoreDrawArgs } from './coreDraw.js'
+import { getComponentTarget } from './ui/componentRegistry.js'
+import { styleVarsForTarget } from './ui/stylePolicy.js'
+import { PluginFontRegistry } from './ui/fontRegistry.js'
+import { overrideStateForTarget } from './ui/overridePolicy.js'
 
 const STATE_KEY = 'pluginState'
 const PLUGIN_DATA_KEY = 'pluginData'

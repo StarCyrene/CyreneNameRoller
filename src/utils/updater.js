@@ -1,7 +1,7 @@
 import { ref } from 'vue'
-import { APP_VERSION } from './version'
-import { tauriAPI, isTauri } from './tauriAPI'
-import { useSettingsStore } from '../stores/settings'
+import { APP_VERSION } from './version.js'
+import { tauriAPI, isTauri } from './tauriAPI.js'
+import { useSettingsStore } from '../stores/settings.js'
 import { getUpdatePlatformId } from './desktopRuntime.js'
 import { findPlatformAsset as findUpdateAsset } from './updateAsset.mjs'
 

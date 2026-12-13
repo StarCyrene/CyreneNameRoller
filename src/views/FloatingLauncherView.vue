@@ -27,11 +27,11 @@
 
 <script setup>
 import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
-import { dataBridge } from '../utils/dataBridge'
-import { isTauri, tauriAPI } from '../utils/tauriAPI'
+import { dataBridge } from '../utils/dataBridge.js'
+import { isTauri, tauriAPI } from '../utils/tauriAPI.js'
 import { floatingWindowDragPosition } from '../utils/floatingWindowDrag.mjs'
-import { floatingWindowImagePath, normalizeFloatingWindowOpacity, normalizeFloatingWindowStyle, resolveFloatingWindowRadius } from '../utils/floatingWindowStyle'
-import { floatingWindowTextSize, normalizeFloatingWindowSize, normalizeFloatingWindowTextSize } from '../utils/floatingWindowSize'
+import { floatingWindowImagePath, normalizeFloatingWindowOpacity, normalizeFloatingWindowStyle, resolveFloatingWindowRadius } from '../utils/floatingWindowStyle.js'
+import { floatingWindowTextSize, normalizeFloatingWindowSize, normalizeFloatingWindowTextSize } from '../utils/floatingWindowSize.js'
 import {
   DEFAULT_FLOATING_WINDOW_BACKGROUND_COLOR,
   DEFAULT_FLOATING_WINDOW_TEXT,
@@ -39,7 +39,7 @@ import {
   normalizeFloatingWindowBackgroundColor,
   normalizeFloatingWindowText,
   normalizeFloatingWindowTextColor
-} from '../utils/floatingWindowText'
+} from '../utils/floatingWindowText.js'
 
 const DRAG_THRESHOLD = 5
 const style = ref('text')

@@ -49,9 +49,9 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
 import ClassroomSheet from '../components/roller/ClassroomSheet.vue'
-import { useSettingsStore } from '../stores/settings'
-import { useClassroomRounds } from '../stores/classroomRounds'
-import { boundCount } from '../utils/classroomRounds'
+import { useSettingsStore } from '../stores/settings.js'
+import { useClassroomRounds } from '../stores/classroomRounds.js'
+import { boundCount } from '../utils/classroomRounds.js'
 const rounds = useClassroomRounds()
 const settings = useSettingsStore()
 const en = computed(() => settings.settings.language === 'en')

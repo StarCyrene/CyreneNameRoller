@@ -70,11 +70,11 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ClassroomSheet from '../components/roller/ClassroomSheet.vue'
 import CountStepper from '../components/roller/CountStepper.vue'
-import { useClassroomRounds } from '../stores/classroomRounds'
-import { useLightTunnel } from '../stores/lightTunnel'
-import { useNamesStore } from '../stores/names'
-import { useSettingsStore } from '../stores/settings'
-import { boundCount } from '../utils/classroomRounds'
+import { useClassroomRounds } from '../stores/classroomRounds.js'
+import { useLightTunnel } from '../stores/lightTunnel.js'
+import { useNamesStore } from '../stores/names.js'
+import { useSettingsStore } from '../stores/settings.js'
+import { boundCount } from '../utils/classroomRounds.js'
 const tunnel=useLightTunnel(), classroom=useClassroomRounds(), names=useNamesStore(), settings=useSettingsStore()
 const tr=(zh,en)=>settings.settings.language==='en'?en:zh
 const style=ref('all'), requested=ref(1), flying=ref(false), copied=ref(false), manualCopy=ref(false), copyBox=ref(null), arrivals=ref(null)

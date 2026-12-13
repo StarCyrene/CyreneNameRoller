@@ -1,8 +1,8 @@
 import { EXTRA_LANGUAGES, NATIVE_LANGUAGES, isExtraLanguage } from './settingsLocale.mjs'
 import { installDomTranslation, registerUiAttributes, resetDomTranslation, UI_ATTRIBUTES, uiFragmentSource } from './i18nDom.mjs'
 import { exactUiTranslation } from './i18nGlossary.mjs'
-import { createTranslationCache } from './i18nCache'
-import { createPersistentTranslationCacheStorage } from './i18nCacheStorage'
+import { createTranslationCache } from './i18nCache.js'
+import { createPersistentTranslationCacheStorage } from './i18nCacheStorage.js'
 
 const SOURCE_LANGUAGES = {
   zh: 'chinese_simplified',

@@ -87,15 +87,15 @@
 <script setup>
 import I18nDataSelect from '../components/I18nDataSelect.vue'
 import { ref, reactive, computed, onMounted, onBeforeUnmount, watch, nextTick, inject } from 'vue'
-import { useNamesStore } from '../stores/names'
-import { useSettingsStore } from '../stores/settings'
-import { useStatisticsStore } from '../stores/statistics'
-import { t } from '../utils/i18n'
-import { usePluginsStore } from '../plugins/store'
+import { useNamesStore } from '../stores/names.js'
+import { useSettingsStore } from '../stores/settings.js'
+import { useStatisticsStore } from '../stores/statistics.js'
+import { t } from '../utils/i18n.js'
+import { usePluginsStore } from '../plugins/store.js'
 import PluginSlot from '../components/plugins/PluginSlot.vue'
 import VerifiedResult from '../components/roller/VerifiedResult.vue'
-import { dataBridge } from '../utils/dataBridge'
-import { consumePendingUriNavigation } from '../utils/uriNavigation'
+import { dataBridge } from '../utils/dataBridge.js'
+import { consumePendingUriNavigation } from '../utils/uriNavigation.js'
 import { getAutoStopProgress, normalizeAutoStopDuration } from '../utils/autoStop.mjs'
 import { gsap } from 'gsap'
 import { createRollScheduler } from '../utils/rollSchedule.mjs'
@@ -104,7 +104,7 @@ import {
   pickCyreneBalanced,
   DEFAULT_CYRENE_BALANCE_SETTINGS,
   normalizeCyreneBalanceSettings
-} from '../utils/cyrene-balance'
+} from '../utils/cyrene-balance.js'
 
 const namesStore = useNamesStore()
 const settingsStore = useSettingsStore()

@@ -31,7 +31,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import QRCode from 'qrcode'
-import { useSettingsStore } from '../../stores/settings'
+import { useSettingsStore } from '../../stores/settings.js'
 import { encodeData } from '../../utils/dataCodec.ts'
 import { createFrameEncoder } from '../../utils/qrFountain.ts'
 import { loadRaptorQ } from '../../utils/qrRaptor.ts'

@@ -79,10 +79,10 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { useSettingsStore } from '../stores/settings'
-import { fetchAnnouncements, sortAnnouncements } from '../utils/announcement'
-import { renderMarkdown } from '../utils/markdown'
-import { t } from '../utils/i18n'
+import { useSettingsStore } from '../stores/settings.js'
+import { fetchAnnouncements, sortAnnouncements } from '../utils/announcement.js'
+import { renderMarkdown } from '../utils/markdown.js'
+import { t } from '../utils/i18n.js'
 
 const settingsStore = useSettingsStore()
 const lang = computed(() => settingsStore.settings.language)

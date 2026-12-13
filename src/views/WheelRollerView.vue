@@ -72,12 +72,12 @@
 
 <script setup>
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
-import { useNamesStore } from '../stores/names'
-import { useSettingsStore } from '../stores/settings'
-import { useStatisticsStore } from '../stores/statistics'
-import { usePluginsStore } from '../plugins/store'
-import { dataBridge } from '../utils/dataBridge'
-import { normalizeCyreneBalanceSettings } from '../utils/cyrene-balance'
+import { useNamesStore } from '../stores/names.js'
+import { useSettingsStore } from '../stores/settings.js'
+import { useStatisticsStore } from '../stores/statistics.js'
+import { usePluginsStore } from '../plugins/store.js'
+import { dataBridge } from '../utils/dataBridge.js'
+import { normalizeCyreneBalanceSettings } from '../utils/cyrene-balance.js'
 import { nameWheelSectors, wheelHeading, wheelLabelTransform, wheelLanding, wheelPersonName, wheelSectorAt, wheelSectors } from '../utils/nameWheel.mjs'
 import I18nDataSelect from '../components/I18nDataSelect.vue'
 import VerifiedResult from '../components/roller/VerifiedResult.vue'

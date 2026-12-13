@@ -1,5 +1,5 @@
 import { createRouter, createWebHashHistory, createWebHistory } from 'vue-router'
-import { rollerRoutes } from './rollerTools'
+import { rollerRoutes } from './rollerTools.js'
 import { parseWebHash } from '../utils/uriNavigation.js'
 
 const isTauriRuntime = typeof window !== 'undefined' && Boolean(window.__TAURI_INTERNALS__)

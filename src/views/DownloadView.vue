@@ -67,9 +67,9 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { useSettingsStore } from '../stores/settings'
-import { isTauri, tauriAPI } from '../utils/tauriAPI'
-import { getDesktopPlatform } from '../utils/desktopRuntime'
+import { useSettingsStore } from '../stores/settings.js'
+import { isTauri, tauriAPI } from '../utils/tauriAPI.js'
+import { getDesktopPlatform } from '../utils/desktopRuntime.js'
 
 const settingsStore = useSettingsStore()
 const lang = computed(() => settingsStore.settings.language)

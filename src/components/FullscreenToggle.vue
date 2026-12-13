@@ -9,7 +9,7 @@
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { Icon } from '@iconify/vue'
-import { isTauri } from '../utils/tauriAPI'
+import { isTauri } from '../utils/tauriAPI.js'
 
 const show = computed(() => !isTauri())
 const isFullscreen = ref(false)
