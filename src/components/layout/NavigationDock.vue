@@ -98,15 +98,6 @@
             <Icon icon="fluent:arrow-download-24-regular" :width="20" class="dock-item-icon" />
             <span v-if="!dockCollapsed" class="dock-item-label">{{ lang === 'en' ? 'Download' : '下载客户端' }}</span>
           </router-link>
-          <a
-            target="_blank"
-            class="dock-item dock-docs"
-            draggable="false"
-            :title="lang === 'en' ? 'Documentation' : '查看文档'"
-          >
-            <Icon icon="fluent:book-24-regular" :width="20" class="dock-item-icon" />
-            <span v-if="!dockCollapsed" class="dock-item-label">{{ lang === 'en' ? 'Docs' : '查看文档' }}</span>
-          </a>
         </template>
 
         <router-link
