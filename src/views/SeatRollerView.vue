@@ -59,7 +59,7 @@
             <span class="seat-result-label">{{ resultLabel }}</span>
             <div class="seat-results">
               <div v-for="item in results" :key="item.resultIndex" class="seat-result-item">
-                <strong class="seat-name" translate="no"><VerifiedResult :receipt="receipt" :index="item.resultIndex" :presentation="presentation" /></strong>
+                <strong class="seat-name result-gradient-text" translate="no"><VerifiedResult :receipt="receipt" :index="item.resultIndex" :presentation="presentation" /></strong>
                 <span v-if="item.address" class="seat-address">{{ positionLabel(item.address, item.index) }}</span>
               </div>
             </div>
@@ -422,7 +422,7 @@ watch(receipt, async value => {
 .seat-result-label { font-weight: 600; }
 .seat-results { display: flex; flex-wrap: wrap; gap: 7px 14px; min-width: 0; }
 .seat-result-item { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 9px; min-width: 0; }
-.seat-result strong { color: var(--text-primary); font: 700 clamp(17px, 2.25cqw, 26px)/1.25 var(--font-display); overflow-wrap: anywhere; }
+.seat-result strong { color: transparent; font: 700 clamp(22px, 3cqw, 34px)/1.25 var(--font-display); overflow-wrap: anywhere; }
 .seat-result a { text-decoration: underline; color: var(--text-primary); }
 .seat-error { margin: 0; color: var(--text-primary); font-size: 13px; }
 .classroom {

@@ -39,7 +39,7 @@
       <div :key="dealId" class="team-grid">
         <article v-for="(team,i) in rounds.teams" :key="i" class="classroom-panel team-card" :style="{ '--delay':Math.min(i,8)*28+'ms' }">
           <header><h2>{{ label(i) }}</h2><small>{{ en ? team.length+' people' : team.length+' 人' }}</small></header>
-          <ul><li v-for="person in team" :key="person.id" class="team-member" translate="no" :data-points-person="person.id" :data-points-name="name(person)">{{ name(person) }}</li></ul>
+          <ul><li v-for="person in team" :key="person.id" class="team-member" translate="no" :data-points-person="person.id" :data-points-name="name(person)"><span class="result-gradient-text">{{ name(person) }}</span></li></ul>
         </article>
       </div>
     </section>
@@ -97,7 +97,7 @@ async function copy() {
 .team-card { animation:join-stars .28s both ease-out; animation-delay:var(--delay); }
 .team-card header { display:flex;justify-content:space-between;align-items:center;gap:8px; }
 .team-card h2 { margin:0; }.team-card small { color:var(--text-secondary); }
-.team-card ul { display:flex;flex-wrap:wrap;gap:7px;padding:0;margin:14px 0 0;list-style:none; }.team-card li { padding:3px 9px;border-radius:var(--radius-full);background:var(--bg-hover);overflow-wrap:anywhere;max-width:100%; }
+.team-card ul { display:flex;flex-wrap:wrap;gap:7px;padding:0;margin:14px 0 0;list-style:none; }.team-card li { padding:5px 12px;border-radius:var(--radius-full);background:var(--bg-hover);font-size:clamp(17px,2cqi,20px);font-weight:600;overflow-wrap:anywhere;max-width:100%; }
 .copy-text { display:grid;gap:6px; }.copy-text textarea { max-width:100%;min-height:5em; }
 @keyframes join-stars { from{opacity:.4;transform:translateY(5px)} to{opacity:1;transform:none} }
 @container roller-panel (max-width:720px) {

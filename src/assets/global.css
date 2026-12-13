@@ -175,3 +175,38 @@ input[type="number"] {
 :root[data-cnr-hide-worker-pointers] div-pointers::part(worker-pointers) {
   display: none;
 }
+
+/* 结果文字的流动渐变：与滚动点名的 rainbow 效果同款，粉蓝交替、32 秒一轮。 */
+.result-gradient-text {
+  background-image: linear-gradient(
+    90deg,
+    #ff6ad9,
+    #72afec,
+    #ff6ad9,
+    #72afec,
+    #ff6ad9,
+    #72afec,
+    #ff6ad9,
+    #72afec,
+    #ff6ad9
+  );
+  background-size: 800% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  animation: result-gradient-flow 32s linear infinite;
+}
+
+@keyframes result-gradient-flow {
+  from { background-position: 0% 50%; }
+  to { background-position: 800% 50%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .result-gradient-text { animation: none; }
+}
+
+.perf-no-anim .result-gradient-text {
+  animation: none !important;
+}

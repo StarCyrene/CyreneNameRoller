@@ -41,7 +41,7 @@
           </template>
           <template v-else>
             <span class="note-to">{{ en ? 'Delivered to' : '此笺寄予' }}</span>
-            <strong class="note-title recipient"><VerifiedResult :receipt="receipt" :index="0" :presentation="presentation" /></strong>
+            <strong class="note-title recipient result-gradient-text"><VerifiedResult :receipt="receipt" :index="0" :presentation="presentation" /></strong>
             <p v-if="otherName" translate="no">{{ otherName }}</p>
             <p v-if="puzzle.rosterNumber">{{ en ? 'No. ' + puzzle.rosterNumber + ' on this list' : '名单中的第 ' + puzzle.rosterNumber + ' 位' }}</p>
           </template>
@@ -223,7 +223,7 @@ function finish(correct) {
 .sealed-letter rect { fill: var(--paper); }
 .note-center p, .note-to { font-size: 13px; color: var(--text-secondary); }
 .note-title { font: 600 clamp(20px, 3.1cqi, 42px)/1.35 Georgia, 'Noto Serif SC', 'SimSun', serif; }
-.recipient { color: var(--rose); font-size: clamp(27px, 5cqi, 72px); max-width: 100%; }
+.recipient { color: transparent; font-size: clamp(34px, 6.4cqi, 92px); max-width: 100%; }
 .note-foot { z-index: 1; align-self: flex-end; max-width: 88%; overflow-wrap: anywhere; font-size: 11px; color: var(--text-secondary); }
 .letter-tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; width: 100%; }
 .letter-tile { display: grid; place-items: center; width: clamp(32px, 4.1cqi, 52px); height: clamp(39px, 4.7cqi, 61px); background: var(--paper); color: var(--ink); border: 1px solid var(--rule); border-bottom: 2px solid var(--rose); border-radius: 4px; font: 600 clamp(20px, 2.35cqi, 29px)/1.2 Georgia, 'SimSun', serif; }
