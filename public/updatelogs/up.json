@@ -1,5 +1,57 @@
 [
   {
+    "version": "26.5.1",
+    "date": "2026-12-13",
+    "logs": {
+      "zh": [
+        "【点名】转盘支持用手拖动，松手后带惯性继续转",
+        "【界面】抽取结果的名字放大显示，并改用流动渐变",
+        "【界面】手机导航抽屉加入滑入动画",
+        "【语音】多人同时播报改为分段组装，语音缓存持久化保存，上限提升到 64MB",
+        "【修复】离线状态下播报不再自动重连",
+        "【调整】移除网页版「查看文档」入口"
+      ],
+      "en": [
+        "[Roller] The wheel can be dragged by hand and keeps spinning with inertia after release",
+        "[UI] The drawn name is displayed larger and now uses a flowing gradient",
+        "[UI] Added a slide-in animation to the mobile navigation drawer",
+        "[Speech] Multi-name announcements are assembled in segments; speech cache is persisted with a 64MB cap",
+        "[Fix] Announcements no longer auto-reconnect while offline",
+        "[Change] Removed the \"view docs\" entry from the web build"
+      ]
+    }
+  },
+  {
+    "version": "26.5.0",
+    "date": "2026-12-13",
+    "logs": {
+      "zh": [
+        "【新功能】学生积分系统（来自 @LeafS825 的 PR）：点名点击加分、光荣榜、积分历史、手动管理与多套分组表",
+        "【新功能】昔连联动：新增 CyreneClassIslandConnector，抽取结果可直接交给 ClassIsland 播报，支持 WebSocket / URI / gRPC 三条通道，只监听本机回环地址",
+        "【课程】抽人记录与加分记录都会记下所属课程，课间或没有课程时归入「其他」，加分时可在快捷菜单里改选课程",
+        "【课程】当前课程匹配外语课时自动改用外语名抽取",
+        "【播报】抽取结果正文时长可调（5~30 秒，默认 10），语音播报默认模板改为「恭喜{names}被抽中啦~」",
+        "【联动】昔连默认走 WebSocket 长连接：30 秒心跳，连续两次无响应自动重连，每 60 秒主动拉取一次当前课程状态",
+        "【网页】改用标准 URI 路由并迁移到 Cloudflare Pages，支持 URI replay 重绘参数，旧 hash 别名自动映射",
+        "【修复】桌面端抽取走 Rust core 时不触发播报的问题",
+        "【修复】设置页里重复出现的连接方式项",
+        "【修复】移动端文件导入导出、触屏切页绘制与 Windows 进程优先级"
+      ],
+      "en": [
+        "[New] Student points system (PR from @LeafS825): add points on roll, leaderboard, points history, manual management and multiple grouping tables",
+        "[New] Cyrene-connect: added CyreneClassIslandConnector so drawn names can be announced by ClassIsland over WebSocket / URI / gRPC, listening on the loopback interface only",
+        "[Courses] Both roll records and point records now carry the current course; breaks fall into \"Other\" and the course can be re-picked from the quick menu",
+        "[Courses] Foreign-language courses automatically switch the roll to foreign names",
+        "[Speech] Result body duration is adjustable (5-30s, default 10); the default announcement template is now \"Congratulations {names} for being picked~\"",
+        "[Connect] Cyrene-connect uses a WebSocket long connection by default: 30s heartbeat, auto-reconnect after two missed replies, course state refreshed every 60s",
+        "[Web] Standard URI routing migrated to Cloudflare Pages, with URI replay parameters and automatic mapping of old hash aliases",
+        "[Fix] Announcements not firing when the desktop build draws through the Rust core",
+        "[Fix] Duplicated connection entries in Settings",
+        "[Fix] Mobile file import/export, touch page drawing and Windows process priority"
+      ]
+    }
+  },
+  {
     "version": "26.4.0",
     "date": "2026-11-29",
     "logs": {

@@ -9,6 +9,8 @@ import { i18nCatalogPlugin } from './scripts/i18n-catalog.mjs'
 
 const projectRoot = dirname(fileURLToPath(import.meta.url))
 const isTauriBuild = Boolean(process.env.TAURI_ENV_PLATFORM || process.env.TAURI_ENV_TARGET_TRIPLE || process.env.TAURI_ENV_DEBUG)
+// 版本号唯一来源：package.json，避免 src/utils/version.js 手改漏更
+const packageVersion = JSON.parse(readFileSync(join(projectRoot, 'package.json'), 'utf8')).version
 
 function collectSourceFiles(directory, files = []) {
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
@@ -105,6 +107,7 @@ export default defineConfig({
     stringify: true
   },
   define: {
-    '__BUILD_HASH__': JSON.stringify(buildHash)
+    '__BUILD_HASH__': JSON.stringify(buildHash),
+    '__APP_VERSION__': JSON.stringify(packageVersion)
   }
 })

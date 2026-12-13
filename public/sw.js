@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cyrene-v26.4.0-shell-3'
+const CACHE_NAME = 'cyrene-v26.5.1-shell-4'
 const ASSETS = [
   '/',
   '/index.html',
