@@ -1,6 +1,6 @@
 import { onPluginEvent } from '../../plugins/eventBus.js'
 import { useSettingsStore } from '../../stores/settings.js'
-import { buildAnnouncementText } from './catalog.js'
+import { buildAnnouncementSegments } from './segments.js'
 import { ttsService } from './service.js'
 
 let installed = false
@@ -22,8 +22,9 @@ export function installTtsAnnouncer() {
     if (!Array.isArray(results) || !results.length) return
     const names = results.map(item => item?.name ?? item?.cn).filter(Boolean)
     if (!names.length) return
-    const text = buildAnnouncementText(settings.ttsTemplate, names)
-    if (!text) return
-    ttsService.speak(text, settings)
+    // 多人时拆成「前缀 + 逐个名字 + 后缀」，名字之间留停顿。
+    const segments = buildAnnouncementSegments(settings.ttsTemplate, names)
+    if (!segments.length) return
+    ttsService.speakSequence(segments, settings)
   })
 }

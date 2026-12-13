@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { buildAnnouncementText, DEFAULT_TTS_TEMPLATE, TTS_PROVIDER_IDS, voiceOptions } from '../src/utils/tts/catalog.js'
+import { buildAnnouncementSegments, splitAnnouncementTemplate } from '../src/utils/tts/segments.js'
 import { normalizeTtsSettings } from '../src/utils/tts/preferences.js'
 import { generateSecMsGec } from '../src/utils/tts/gec.js'
 
@@ -15,6 +16,59 @@ test('builds the announcement text from the template', () => {
 
 test('falls back to the default template without a placeholder', () => {
   assert.equal(buildAnnouncementText('点名结果', ['钱七']), '点名结果 钱七')
+})
+
+test('splits the announcement template around the names placeholder', () => {
+  assert.deepEqual(splitAnnouncementTemplate('恭喜{names}被抽中啦~'), {
+    prefix: '恭喜',
+    suffix: '被抽中啦~',
+    hasPlaceholder: true
+  })
+  assert.deepEqual(splitAnnouncementTemplate('{names}'), { prefix: '', suffix: '', hasPlaceholder: true })
+  assert.deepEqual(splitAnnouncementTemplate('点名结果'), {
+    prefix: '点名结果',
+    suffix: '',
+    hasPlaceholder: false
+  })
+})
+
+test('assembles one segment per name with a pause between them', () => {
+  assert.deepEqual(
+    buildAnnouncementSegments('恭喜{names}被抽中啦~', ['张三', '李四', '王五'], { pauseMs: 400 }),
+    [
+      { text: '恭喜张三', pauseAfter: 400 },
+      { text: '李四', pauseAfter: 400 },
+      { text: '王五', pauseAfter: 400 },
+      { text: '被抽中啦~', pauseAfter: 0 }
+    ]
+  )
+  assert.deepEqual(
+    buildAnnouncementSegments('恭喜{names}被抽中啦~', ['张三'], { pauseMs: 400 }),
+    [{ text: '恭喜张三被抽中啦~', pauseAfter: 0 }]
+  )
+})
+
+test('keeps names readable when the template has no placeholder', () => {
+  assert.deepEqual(
+    buildAnnouncementSegments('点名结果', ['甲', '乙'], { pauseMs: 0 }),
+    [
+      { text: '点名结果甲', pauseAfter: 0 },
+      { text: '乙', pauseAfter: 0 }
+    ]
+  )
+  assert.deepEqual(buildAnnouncementSegments('恭喜{names}被抽中啦~', ['', null, '赵六']), [
+    { text: '恭喜赵六被抽中啦~', pauseAfter: 0 }
+  ])
+})
+
+test('adds a space after latin prefixes such as "Congratulations, {names}"', () => {
+  assert.deepEqual(
+    buildAnnouncementSegments('Congratulations, {names}!', ['Alex', 'Bella'], { pauseMs: 300 }),
+    [
+      { text: 'Congratulations, Alex', pauseAfter: 300 },
+      { text: 'Bella!', pauseAfter: 0 }
+    ]
+  )
 })
 
 test('normalizes tts preferences', () => {

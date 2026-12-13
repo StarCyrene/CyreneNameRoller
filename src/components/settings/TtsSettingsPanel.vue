@@ -332,7 +332,7 @@
         <div class="setting-row">
           <div class="setting-label-group">
             <span class="setting-label">{{ lang === 'en' ? 'Announcement template' : '播报模板' }}</span>
-            <span class="setting-desc">{{ lang === 'en' ? '{names} is replaced by the picked names.' : '{names} 会被替换成抽中的姓名，多人时用顿号连接。' }}</span>
+            <span class="setting-desc">{{ lang === 'en' ? '{names} is replaced by the picked names. With several names, each one is spoken separately with a short pause.' : '{names} 会被替换成抽中的姓名。多人时分段合成，每个名字之间留一小段停顿。' }}</span>
           </div>
           <FluentInput
             :model-value="drafts.template"
@@ -342,6 +342,16 @@
             @enter="commitKey('template')"
             @blur="commitKey('template')"
           />
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-label-group">
+            <span class="setting-label">{{ lang === 'en' ? 'Cached audio' : '语音缓存' }}</span>
+            <span class="setting-desc">{{ cacheText }}</span>
+          </div>
+          <FluentButton variant="subtle" size="sm" :disabled="!cacheInfo.count" @click="clearCache">
+            {{ lang === 'en' ? 'Clear' : '清空' }}
+          </FluentButton>
         </div>
 
         <div class="preview-row">
@@ -371,6 +381,7 @@ import { useNamesStore } from '../../stores/names.js'
 import { isTauri, tauriAPI } from '../../utils/tauriAPI.js'
 import { openExternal } from '../../utils/openExternal.js'
 import { ttsService } from '../../utils/tts/service.js'
+import { audioCacheStats, clearAudioCache } from '../../utils/tts/audioCache.js'
 import {
   COSY_MODELS,
   COSY_VOICES,
@@ -435,7 +446,8 @@ function removeKey(name) {
   settingsStore.update(keySettings[name], '')
   drafts[keyDrafts[name]] = ''
   editingKey.value = ''
-  ttsService.clearCache()
+  // 只停掉正在播的这条；已经合成过的语音留在缓存里，删 Key 后照样能播。
+  ttsService.stop()
 }
 
 function cancelKeyEdit(name) {
@@ -475,13 +487,39 @@ function commitKey(name) {
   drafts[draftKey] = value
   if (settings.value[settingKey] !== value) settingsStore.update(settingKey, value)
   if (isKey) editingKey.value = ''
-  ttsService.clearCache()
 }
 
 function onProviderChange(value) {
   ttsService.stop()
   update('ttsProvider', value)
 }
+
+const cacheInfo = reactive({ count: 0, bytes: 0 })
+const cacheText = computed(() => {
+  if (!cacheInfo.count) return lang.value === 'en' ? 'No cached audio yet' : '还没有缓存的语音'
+  const mb = cacheInfo.bytes / (1024 * 1024)
+  const size = mb >= 1 ? `${mb.toFixed(1)} MB` : `${Math.max(1, Math.round(cacheInfo.bytes / 1024))} KB`
+  return lang.value === 'en'
+    ? `${cacheInfo.count} clips · ${size}, still playable without an API key`
+    : `${cacheInfo.count} 条 · ${size}，删除 API Key 后仍可播放`
+})
+
+async function refreshCacheInfo() {
+  try {
+    Object.assign(cacheInfo, await audioCacheStats())
+  } catch {}
+}
+
+async function clearCache() {
+  await clearAudioCache()
+  ttsService.clearCache()
+  await refreshCacheInfo()
+}
+
+refreshCacheInfo()
+watch(() => ttsService.state.status, status => {
+  if (status === 'idle') refreshCacheInfo()
+})
 
 const previewText = computed(() => {
   const picks = (namesStore.currentNames || []).slice(0, 2).map(person => person.cn).filter(Boolean)
@@ -563,13 +601,18 @@ async function applySample(picked) {
   const mime = /\.wav$/i.test(name) ? 'audio/wav' : 'audio/mpeg'
   await ttsService.saveSample({ name, mime, base64: picked.base64 })
   sampleName.value = name
+  // 克隆样本换了，旧的合成结果就不能再复用。
+  await clearAudioCache()
   ttsService.clearCache()
+  await refreshCacheInfo()
 }
 
 async function clearSample() {
   await ttsService.saveSample(null)
   sampleName.value = ''
+  await clearAudioCache()
   ttsService.clearCache()
+  await refreshCacheInfo()
 }
 </script>
 
