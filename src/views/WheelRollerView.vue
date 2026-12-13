@@ -1,7 +1,7 @@
 <template>
   <section class="wheel-view">
     <div class="wheel-stage">
-      <div class="wheel-frame">
+      <div class="wheel-frame" :class="{ dragging }" @pointerdown="onPointerDown" @pointermove="onPointerMove" @pointerup="onPointerUp" @pointercancel="onPointerUp">
         <div ref="dial" class="wheel-dial" :style="{ background: dialFill, transform: 'rotate(' + rotation + 'deg)' }" aria-hidden="true" translate="no">
           <svg viewBox="0 0 300 300" focusable="false">
             <line v-for="sector in dividers" :key="sector.position" x1="150" y1="0" x2="150" y2="132"
@@ -135,6 +135,9 @@ const busy = ref(false)
 const error = ref('')
 const dial = ref(null)
 const rotation = ref(0)
+const dragging = ref(false)
+let dragState = null
+let inertiaFrame = 0
 let generation = 0
 let animation = null
 let previewFrame = 0
@@ -175,6 +178,9 @@ function clear() {
   generation++
   animation?.cancel()
   animation = null
+  stopInertia()
+  dragState = null
+  dragging.value = false
   stopPreview()
   busy.value = false
   spinSnapshot.value = null
@@ -193,8 +199,116 @@ watch(() => names.isLoaded, async loaded => {
 }, { immediate: true })
 onBeforeUnmount(clear)
 
+function wheelCenter() {
+  const rect = dial.value?.getBoundingClientRect()
+  if (!rect) return null
+  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+}
+
+function pointerAngle(event, center) {
+  return Math.atan2(event.clientY - center.y, event.clientX - center.x) * 180 / Math.PI
+}
+
+// 把任意角度折回 [-180, 180]，用来累计连续拖动的增量。
+function shortestAngle(value) {
+  return ((value % 360) + 540) % 360 - 180
+}
+
+function stopInertia() {
+  if (inertiaFrame) cancelAnimationFrame(inertiaFrame)
+  inertiaFrame = 0
+}
+
+/** 松手后的惯性：按最近 120ms 的角速度继续转，慢慢衰减到停。 */
+function startInertia(velocity) {
+  stopInertia()
+  let speed = velocity
+  if (!Number.isFinite(speed) || Math.abs(speed) < 0.02) {
+    rotation.value = wheelHeading(rotation.value)
+    previewSector.value = wheelSectorAt(sectors.value, rotation.value)
+    return
+  }
+  const step = () => {
+    rotation.value += speed * 16
+    speed *= 0.94
+    previewSector.value = wheelSectorAt(sectors.value, rotation.value)
+    if (Math.abs(speed) < 0.02) {
+      inertiaFrame = 0
+      rotation.value = wheelHeading(rotation.value)
+      previewSector.value = wheelSectorAt(sectors.value, rotation.value)
+      return
+    }
+    inertiaFrame = requestAnimationFrame(step)
+  }
+  inertiaFrame = requestAnimationFrame(step)
+}
+
+function onPointerDown(event) {
+  if (event.pointerType === 'mouse' && event.button !== 0) return
+  if (busy.value || !canSpin.value) return
+  if (event.target?.closest?.('.wheel-hub')) return
+  const center = wheelCenter()
+  if (!center) return
+  stopInertia()
+  dragState = {
+    pointerId: event.pointerId,
+    center,
+    startX: event.clientX,
+    startY: event.clientY,
+    startRotation: rotation.value,
+    lastAngle: pointerAngle(event, center),
+    accumulated: 0,
+    moved: false,
+    samples: []
+  }
+  event.currentTarget.setPointerCapture?.(event.pointerId)
+}
+
+function onPointerMove(event) {
+  const drag = dragState
+  if (!drag || event.pointerId !== drag.pointerId) return
+  if (!drag.moved) {
+    if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 4) return
+    drag.moved = true
+    dragging.value = true
+    // 手动转动视为新一轮，上一次的抽中结果先收起来，指针指到谁就预览谁。
+    receipt.value = null
+    stopPreview()
+  }
+  const angle = pointerAngle(event, drag.center)
+  drag.accumulated += shortestAngle(angle - drag.lastAngle)
+  drag.lastAngle = angle
+  rotation.value = drag.startRotation + drag.accumulated
+  previewSector.value = wheelSectorAt(sectors.value, rotation.value)
+  const now = performance.now()
+  drag.samples.push({ t: now, rotation: rotation.value })
+  if (drag.samples.length > 10) drag.samples.shift()
+}
+
+function onPointerUp(event) {
+  const drag = dragState
+  if (!drag || event.pointerId !== drag.pointerId) return
+  dragState = null
+  event.currentTarget.releasePointerCapture?.(event.pointerId)
+  if (!drag.moved) return
+  dragging.value = false
+  const now = performance.now()
+  const recent = drag.samples.filter(sample => now - sample.t < 120)
+  let velocity = 0
+  if (recent.length >= 2) {
+    const first = recent[0]
+    const last = recent[recent.length - 1]
+    const elapsed = last.t - first.t
+    if (elapsed > 0) velocity = (last.rotation - first.rotation) / elapsed
+  }
+  startInertia(Math.max(-2.4, Math.min(2.4, velocity)))
+}
+
 async function spin() {
   if (!canSpin.value) return
+  stopInertia()
+  dragState = null
+  dragging.value = false
   const token = ++generation
   const listId = names.currentList.id
   const filter = gender.value
@@ -288,7 +402,12 @@ async function spin() {
   border: 1px solid var(--border-strong);
   padding: clamp(6px, 1.1cqh, 12px);
   box-shadow: var(--shadow-8);
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
 }
+.wheel-frame.dragging { cursor: grabbing; }
 .wheel-dial { width: 100%; height: 100%; overflow: hidden; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--border-default); }
 .wheel-dial svg { display: block; width: 100%; height: 100%; }
 .wheel-dial text { fill: var(--text-primary); font: 600 11px var(--font-ui); }
