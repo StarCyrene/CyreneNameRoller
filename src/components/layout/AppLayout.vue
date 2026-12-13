@@ -12,10 +12,14 @@
       <span class="mobile-nav-title">{{ APP_NAME }}</span>
     </header>
     <div class="app-body app-foreground-layer">
-      <NavigationDock id="main-navigation" v-show="!narrowDock || drawerOpen" :dock-collapsed="dockCollapsed" :phone-drawer="narrowDock"
-        @toggle-dock="toggleDock" @open-drawer="drawerOpen = true" @close-drawer="closeMobileDrawer" />
-      <button v-if="narrowDock && drawerOpen" class="dock-scrim" type="button"
-        :aria-label="lang === 'en' ? 'Close navigation' : '收起导航'" @click="closeMobileDrawer" @keydown.esc="closeMobileDrawer" />
+      <Transition name="dock-drawer">
+        <NavigationDock id="main-navigation" v-show="!narrowDock || drawerOpen" :dock-collapsed="dockCollapsed" :phone-drawer="narrowDock"
+          @toggle-dock="toggleDock" @open-drawer="drawerOpen = true" @close-drawer="closeMobileDrawer" />
+      </Transition>
+      <Transition name="dock-scrim">
+        <button v-if="narrowDock && drawerOpen" class="dock-scrim" type="button"
+          :aria-label="lang === 'en' ? 'Close navigation' : '收起导航'" @click="closeMobileDrawer" @keydown.esc="closeMobileDrawer" />
+      </Transition>
       <main ref="appContentRef" class="app-content" data-swarm-pageview :inert="narrowDock && drawerOpen">
         <router-view v-slot="{ Component, route }">
           <div ref="routeStageRef" class="route-page-stage" :data-route-path="route.path">
@@ -1039,6 +1043,30 @@ watch(() => settingsStore.settings.fontFamily, (val) => {
 }
 .app-foreground-layer { position: relative; z-index: 1; }
 .dock-scrim { position: absolute; inset: 0; z-index: 90; border: 0; background: #18101826; }
+
+/* 手机抽屉：从左侧滑入，遮罩同时淡入；关闭时反向。 */
+.dock-drawer-enter-active,
+.dock-drawer-leave-active {
+  transition: transform 260ms cubic-bezier(0.1, 0.9, 0.2, 1), opacity 200ms ease;
+}
+.dock-drawer-enter-from,
+.dock-drawer-leave-to {
+  transform: translateX(-100%);
+  opacity: 0.35;
+}
+.dock-scrim-enter-active,
+.dock-scrim-leave-active { transition: opacity 220ms ease; }
+.dock-scrim-enter-from,
+.dock-scrim-leave-to { opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .dock-drawer-enter-active, .dock-drawer-leave-active,
+  .dock-scrim-enter-active, .dock-scrim-leave-active { transition-duration: 0ms; }
+}
+.perf-no-anim .dock-drawer-enter-active,
+.perf-no-anim .dock-drawer-leave-active,
+.perf-no-anim .dock-scrim-enter-active,
+.perf-no-anim .dock-scrim-leave-active { transition: none !important; }
 
 .app-body {
   flex: 1;
