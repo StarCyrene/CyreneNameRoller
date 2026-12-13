@@ -11,7 +11,7 @@ import { base64ToBytes, bytesToBase64 } from './http.js'
 const KEY_PREFIX = 'tts-audio:'
 const INDEX_KEY = 'tts-audio-index'
 const MAX_ENTRIES = 300
-const MAX_BYTES = 16 * 1024 * 1024
+const MAX_BYTES = 64 * 1024 * 1024
 
 let writeQueue = Promise.resolve()
 
