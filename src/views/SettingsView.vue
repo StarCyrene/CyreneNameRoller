@@ -824,21 +824,21 @@
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount, nextTick, watch, inject } from 'vue'
 import I18nDataSelect from '../components/I18nDataSelect.vue'
-import { useNamesStore } from '../stores/names'
-import { useSettingsStore } from '../stores/settings'
-import { usePluginsStore } from '../plugins/store'
-import { useStatisticsStore } from '../stores/statistics'
-import { downloadPlugin, savePluginFile } from '../utils/ccicPlugin'
-import { useCcicStore } from '../stores/ccic'
-import { getCoreClient } from '../core/client'
-import { rollerTools } from '../router/rollerTools'
-import { dataBridge } from '../utils/dataBridge'
-import { isTauri, tauriAPI } from '../utils/tauriAPI'
-import { getDesktopPlatform } from '../utils/desktopRuntime'
-import { updateState, checkForUpdates, downloadUpdate, getDownloadUrl } from '../utils/updater'
-import { fetchCompassReleases, formatBytes, COMPASS_GITHUB_URL } from '../utils/compass'
-import { t } from '../utils/i18n'
-import { clearTranslationCache } from '../utils/i18nAuto'
+import { useNamesStore } from '../stores/names.js'
+import { useSettingsStore } from '../stores/settings.js'
+import { usePluginsStore } from '../plugins/store.js'
+import { useStatisticsStore } from '../stores/statistics.js'
+import { downloadPlugin, savePluginFile } from '../utils/ccicPlugin.js'
+import { useCcicStore } from '../stores/ccic.js'
+import { getCoreClient } from '../core/client.js'
+import { rollerTools } from '../router/rollerTools.js'
+import { dataBridge } from '../utils/dataBridge.js'
+import { isTauri, tauriAPI } from '../utils/tauriAPI.js'
+import { getDesktopPlatform } from '../utils/desktopRuntime.js'
+import { updateState, checkForUpdates, downloadUpdate, getDownloadUrl } from '../utils/updater.js'
+import { fetchCompassReleases, formatBytes, COMPASS_GITHUB_URL } from '../utils/compass.js'
+import { t } from '../utils/i18n.js'
+import { clearTranslationCache } from '../utils/i18nAuto.js'
 import { EXTRA_LANGUAGES, NATIVE_LANGUAGES, interfaceLanguage } from '../utils/settingsLocale.mjs'
 import { POINTER_DRAWING_SPEEDS } from '../utils/pointerDrawingPreferences.mjs'
 import {
@@ -846,8 +846,8 @@ import {
   normalizeCyreneBalanceSettings,
   ALGORITHM_NAME,
   ALGORITHM_VERSION
-} from '../utils/cyrene-balance'
-import { normalizeHex } from '../utils/theme'
+} from '../utils/cyrene-balance.js'
+import { normalizeHex } from '../utils/theme.js'
 import {
   FLOATING_WINDOW_STYLES,
   floatingWindowImagePath,
@@ -857,21 +857,21 @@ import {
   normalizeFloatingWindowRadius,
   normalizeFloatingWindowStyle,
   resolveFloatingWindowRadius
-} from '../utils/floatingWindowStyle'
+} from '../utils/floatingWindowStyle.js'
 import {
   floatingWindowTextSize,
   MAX_FLOATING_WINDOW_TEXT_SIZE,
   MIN_FLOATING_WINDOW_TEXT_SIZE,
   normalizeFloatingWindowSize,
   normalizeFloatingWindowTextSize
-} from '../utils/floatingWindowSize'
+} from '../utils/floatingWindowSize.js'
 import {
   DEFAULT_FLOATING_WINDOW_TEXT,
   MAX_FLOATING_WINDOW_TEXT_LENGTH,
   normalizeFloatingWindowBackgroundColor,
   normalizeFloatingWindowText,
   normalizeFloatingWindowTextColor
-} from '../utils/floatingWindowText'
+} from '../utils/floatingWindowText.js'
 import { normalizeAutoStopDuration } from '../utils/autoStop.mjs'
 import { isWindowsTauri } from '../utils/desktopRuntime.js'
 import FloatingImageCropper from '../components/FloatingImageCropper.vue'

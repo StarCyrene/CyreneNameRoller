@@ -166,12 +166,12 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { Icon } from '@iconify/vue'
 import SecondarySidebarMenu from '../SecondarySidebarMenu.vue'
-import { usePluginsStore } from '../../plugins/store'
-import { useSettingsStore } from '../../stores/settings'
-import { t } from '../../utils/i18n'
+import { usePluginsStore } from '../../plugins/store.js'
+import { useSettingsStore } from '../../stores/settings.js'
+import { t } from '../../utils/i18n.js'
 import { getIndicatorDirection, getIndicatorGeometry, getIndicatorTransition } from '../../utils/navigationIndicator.mjs'
-import { isTauri } from '../../utils/tauriAPI'
-import { getDesktopPlatform } from '../../utils/desktopRuntime'
+import { isTauri } from '../../utils/tauriAPI.js'
+import { getDesktopPlatform } from '../../utils/desktopRuntime.js'
 
 const route = useRoute()
 const settingsStore = useSettingsStore()

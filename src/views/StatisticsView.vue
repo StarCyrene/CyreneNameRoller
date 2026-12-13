@@ -58,17 +58,17 @@
 <script setup>
 import I18nDataSelect from '../components/I18nDataSelect.vue'
 import { ref, computed, onMounted, watch } from 'vue'
-import { useNamesStore } from '../stores/names'
-import { useSettingsStore } from '../stores/settings'
-import { useStatisticsStore } from '../stores/statistics'
-import { usePluginsStore } from '../plugins/store'
+import { useNamesStore } from '../stores/names.js'
+import { useSettingsStore } from '../stores/settings.js'
+import { useStatisticsStore } from '../stores/statistics.js'
+import { usePluginsStore } from '../plugins/store.js'
 import {
   computeCyreneBalanceProbability,
   DEFAULT_CYRENE_BALANCE_SETTINGS,
   normalizeCyreneBalanceSettings
-} from '../utils/cyrene-balance'
-import { dataBridge } from '../utils/dataBridge'
-import { t } from '../utils/i18n'
+} from '../utils/cyrene-balance.js'
+import { dataBridge } from '../utils/dataBridge.js'
+import { t } from '../utils/i18n.js'
 
 const namesStore = useNamesStore()
 const settingsStore = useSettingsStore()

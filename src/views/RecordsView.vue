@@ -32,9 +32,9 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { useSettingsStore } from '../stores/settings'
-import { useRecordsStore } from '../stores/records'
-import { useNamesStore } from '../stores/names'
+import { useSettingsStore } from '../stores/settings.js'
+import { useRecordsStore } from '../stores/records.js'
+import { useNamesStore } from '../stores/names.js'
 import { isCoreDrawSource, recordSourceLabel } from '../utils/recordSources.mjs'
 import PluginSlot from '../components/plugins/PluginSlot.vue'
 

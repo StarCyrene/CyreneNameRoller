@@ -366,11 +366,11 @@
 
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
-import { useSettingsStore } from '../../stores/settings'
-import { useNamesStore } from '../../stores/names'
-import { isTauri, tauriAPI } from '../../utils/tauriAPI'
-import { openExternal } from '../../utils/openExternal'
-import { ttsService } from '../../utils/tts/service'
+import { useSettingsStore } from '../../stores/settings.js'
+import { useNamesStore } from '../../stores/names.js'
+import { isTauri, tauriAPI } from '../../utils/tauriAPI.js'
+import { openExternal } from '../../utils/openExternal.js'
+import { ttsService } from '../../utils/tts/service.js'
 import {
   COSY_MODELS,
   COSY_VOICES,
@@ -383,7 +383,7 @@ import {
   TTS_PROVIDERS,
   buildAnnouncementText,
   providerMeta
-} from '../../utils/tts/catalog'
+} from '../../utils/tts/catalog.js'
 
 const settingsStore = useSettingsStore()
 const namesStore = useNamesStore()

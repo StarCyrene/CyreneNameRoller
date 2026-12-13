@@ -6,7 +6,7 @@
 
 <script setup>
 import { computed } from 'vue'
-import { usePluginsStore } from '../../plugins/store'
+import { usePluginsStore } from '../../plugins/store.js'
 import PluginNativeView from './PluginNativeView.vue'
 
 const props = defineProps({ slot: { type: String, required: true } })

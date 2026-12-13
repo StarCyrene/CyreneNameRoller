@@ -95,12 +95,12 @@
 <script setup>
 import { ref, computed, inject, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { useNamesStore } from '../stores/names'
-import { usePointsStore } from '../stores/points'
-import { useSettingsStore } from '../stores/settings'
-import { t } from '../utils/i18n'
-import { emitFileNotice, openTextFile, saveTextFile } from '../utils/desktopFiles'
-import { parseListFile, serializeListFile } from '../utils/listFile'
+import { useNamesStore } from '../stores/names.js'
+import { usePointsStore } from '../stores/points.js'
+import { useSettingsStore } from '../stores/settings.js'
+import { t } from '../utils/i18n.js'
+import { emitFileNotice, openTextFile, saveTextFile } from '../utils/desktopFiles.js'
+import { parseListFile, serializeListFile } from '../utils/listFile.js'
 import { importedSubject } from '../utils/pointsMath.js'
 
 const router = useRouter()

@@ -38,9 +38,9 @@
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { Icon } from '@iconify/vue'
-import { isTauri } from '../../utils/tauriAPI'
-import { usePluginsStore } from '../../plugins/store'
-import { revealFile } from '../../utils/desktopFiles'
+import { isTauri } from '../../utils/tauriAPI.js'
+import { usePluginsStore } from '../../plugins/store.js'
+import { revealFile } from '../../utils/desktopFiles.js'
 
 defineProps({ dockCollapsed: Boolean })
 defineEmits(['toggle-dock'])

@@ -58,7 +58,7 @@
 <script setup>
 import { computed, inject, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useSettingsStore } from '../stores/settings'
+import { useSettingsStore } from '../stores/settings.js'
 import { dataBridge } from '../utils/dataBridge.js'
 import { createQRPayload, importQRPayload, validateQRPayload } from '../utils/qrPayload.js'
 import QRStreamSender from '../components/qr/QRStreamSender.vue'

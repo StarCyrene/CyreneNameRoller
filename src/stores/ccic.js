@@ -137,13 +137,10 @@ export const useCcicStore = defineStore('ccic', () => {
     const list = (Array.isArray(names) ? names : [names]).map(name => String(name || '').trim()).filter(Boolean)
     if (!list.length) return { sent: false, reason: 'empty' }
     if (!settings.ccicNotifyOnDraw) return { sent: false, reason: 'disabled' }
+    // 注意：这里只做状态判断，不要顺手重连——重连会留下重试定时器，
+    // 在没有 UI 的测试环境里会让进程迟迟退不出去。
     if (!ccicClient.connected) {
-      await ccicClient.start()
-      connected.value = ccicClient.connected
-      if (!ccicClient.connected) {
-        console.warn('[ccic] 播报失败：尚未连接', ccicClient.lastError)
-        return { sent: false, reason: ccicClient.lastError || 'offline' }
-      }
+      return { sent: false, reason: ccicClient.lastError || 'offline' }
     }
 
     const template = String(settings.ccicNotifyTemplate || '').includes('{name}')

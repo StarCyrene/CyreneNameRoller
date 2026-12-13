@@ -18,7 +18,7 @@
 
 <script setup>
 import { computed } from 'vue'
-import { useSettingsStore } from '../../stores/settings'
+import { useSettingsStore } from '../../stores/settings.js'
 
 const props = defineProps({
   receipt: { type: Object, required: true },

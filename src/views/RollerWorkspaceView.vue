@@ -51,12 +51,12 @@
 <script setup>
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { pointerEffectsKey } from '../composables/usePointerEffects'
-import { usePointsNameClick } from '../composables/usePointsNameClick'
-import { useSettingsStore } from '../stores/settings'
-import { usePluginsStore } from '../plugins/store'
+import { pointerEffectsKey } from '../composables/usePointerEffects.js'
+import { usePointsNameClick } from '../composables/usePointsNameClick.js'
+import { useSettingsStore } from '../stores/settings.js'
+import { usePluginsStore } from '../plugins/store.js'
 import PointsQuickMenu from '../components/points/PointsQuickMenu.vue'
-import { rollerTools } from '../router/rollerTools'
+import { rollerTools } from '../router/rollerTools.js'
 
 const route = useRoute()
 const { drawingCurrentRoute } = inject(pointerEffectsKey, {})

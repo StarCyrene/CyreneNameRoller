@@ -47,8 +47,8 @@
 
 <script setup>
 import { ref, onMounted, onBeforeUnmount, computed, watch, nextTick } from 'vue'
-import { useSettingsStore } from '../stores/settings'
-import { t } from '../utils/i18n'
+import { useSettingsStore } from '../stores/settings.js'
+import { t } from '../utils/i18n.js'
 import { runSplashPop } from '../utils/animation.js'
 
 const emit = defineEmits(['done'])

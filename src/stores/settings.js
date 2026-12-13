@@ -1,8 +1,8 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { dataBridge } from '../utils/dataBridge'
-import { normalizeFloatingWindowOpacity, normalizeFloatingWindowStyle } from '../utils/floatingWindowStyle'
-import { normalizeFloatingWindowSize, normalizeFloatingWindowTextSize } from '../utils/floatingWindowSize'
+import { dataBridge } from '../utils/dataBridge.js'
+import { normalizeFloatingWindowOpacity, normalizeFloatingWindowStyle } from '../utils/floatingWindowStyle.js'
+import { normalizeFloatingWindowSize, normalizeFloatingWindowTextSize } from '../utils/floatingWindowSize.js'
 import {
   DEFAULT_FLOATING_WINDOW_BACKGROUND_COLOR,
   DEFAULT_FLOATING_WINDOW_TEXT,
@@ -10,11 +10,11 @@ import {
   normalizeFloatingWindowBackgroundColor,
   normalizeFloatingWindowText,
   normalizeFloatingWindowTextColor
-} from '../utils/floatingWindowText'
+} from '../utils/floatingWindowText.js'
 import { normalizeAutoStopDuration } from '../utils/autoStop.mjs'
 import { normalizePointerDrawingSpeed } from '../utils/pointerDrawingPreferences.mjs'
 import { normalizeSettingsLocale, selectInterfaceLanguage } from '../utils/settingsLocale.mjs'
-import { normalizeTtsSettings } from '../utils/tts/preferences'
+import { normalizeTtsSettings } from '../utils/tts/preferences.js'
 
 const DEFAULT_SETTINGS = {
   recordCounts: true,

@@ -3,7 +3,7 @@ const ANNOUNCEMENT_NAMEAPI = 'https://nameapi.cyrene.hi.cn/announcement/latest.j
 const ANNOUNCEMENT_FALLBACK = 'https://raw.githubusercontent.com/StarCyrene/CyreneNameRoller/master-cyrene2008/.announcement/latest.json'
 const ANNOUNCEMENT_LOCAL = '/announcements.json'
 
-import { isTauri, tauriAPI } from './tauriAPI'
+import { isTauri, tauriAPI } from './tauriAPI.js'
 
 async function fetchAnnouncementsNative() {
   try {

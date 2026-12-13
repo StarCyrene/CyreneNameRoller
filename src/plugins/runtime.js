@@ -1,6 +1,6 @@
-import { decodePluginFile } from './package'
-import { resolvePlatformEntry } from './platform'
-import { PLUGIN_API_VERSION } from './constants'
+import { decodePluginFile } from './package.js'
+import { resolvePlatformEntry } from './platform.js'
+import { PLUGIN_API_VERSION } from './constants.js'
 import {
   assertActivePrincipal,
   createLegacyPrincipal,

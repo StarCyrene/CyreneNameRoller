@@ -1,6 +1,6 @@
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
-import { normalizeCyreneBalanceSettings } from '../utils/cyrene-balance'
-import { dataBridge } from '../utils/dataBridge'
+import { normalizeCyreneBalanceSettings } from '../utils/cyrene-balance.js'
+import { dataBridge } from '../utils/dataBridge.js'
 
 function shuffle(ids) {
   const result = ids.slice()

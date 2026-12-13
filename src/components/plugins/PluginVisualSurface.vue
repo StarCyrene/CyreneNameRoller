@@ -4,7 +4,7 @@
 
 <script setup>
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import { usePluginsStore } from '../../plugins/store'
+import { usePluginsStore } from '../../plugins/store.js'
 
 const props = defineProps({
   surface: { type: Object, required: true }

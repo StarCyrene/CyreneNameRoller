@@ -1,6 +1,6 @@
 import * as XLSX from 'xlsx'
-import { parseListFile } from './listFile'
-import { parsePrizeListCsv } from './prizeCsv'
+import { parseListFile } from './listFile.js'
+import { parsePrizeListCsv } from './prizeCsv.js'
 
 const textDecoder = new TextDecoder('utf-8')
 

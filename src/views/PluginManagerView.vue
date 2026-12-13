@@ -91,10 +91,10 @@
 <script setup>
 import { computed, inject, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { useSettingsStore } from '../stores/settings'
-import { usePluginsStore } from '../plugins/store'
-import { PLUGIN_DOWNLOAD_SOURCES } from '../plugins/constants'
-import { summarizeInstallationRisk } from '../plugins/package'
+import { useSettingsStore } from '../stores/settings.js'
+import { usePluginsStore } from '../plugins/store.js'
+import { PLUGIN_DOWNLOAD_SOURCES } from '../plugins/constants.js'
+import { summarizeInstallationRisk } from '../plugins/package.js'
 
 const settingsStore = useSettingsStore()
 const router = useRouter()

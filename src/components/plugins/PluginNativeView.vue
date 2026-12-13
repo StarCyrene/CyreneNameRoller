@@ -7,11 +7,11 @@
 
 <script setup>
 import { computed, defineComponent, h, ref, resolveComponent } from 'vue'
-import { useSettingsStore } from '../../stores/settings'
-import { useNamesStore } from '../../stores/names'
-import { useRecordsStore } from '../../stores/records'
-import { useStatisticsStore } from '../../stores/statistics'
-import { usePluginsStore } from '../../plugins/store'
+import { useSettingsStore } from '../../stores/settings.js'
+import { useNamesStore } from '../../stores/names.js'
+import { useRecordsStore } from '../../stores/records.js'
+import { useStatisticsStore } from '../../stores/statistics.js'
+import { usePluginsStore } from '../../plugins/store.js'
 
 const props = defineProps({ view: { type: Object, required: true } })
 const settingsStore = useSettingsStore()

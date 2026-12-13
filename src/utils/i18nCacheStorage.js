@@ -1,5 +1,5 @@
-import { dataBridge } from './dataBridge'
-import { i18nCacheKey } from './i18nCache'
+import { dataBridge } from './dataBridge.js'
+import { i18nCacheKey } from './i18nCache.js'
 
 export function createPersistentTranslationCacheStorage(target) {
   const key = i18nCacheKey(target)

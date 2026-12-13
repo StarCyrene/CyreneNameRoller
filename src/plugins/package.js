@@ -9,13 +9,13 @@ import {
   PLUGIN_PERMISSIONS,
   PLUGIN_PLATFORM_CAPABILITIES,
   PLUGIN_PLATFORM_IDS
-} from './constants'
-import { normalizeComponentStylePacks } from './ui/stylePolicy'
-import { normalizeFonts, validateFontFiles } from './ui/fontRegistry'
-import { normalizeComponentOverridePacks } from './ui/overridePolicy'
-import { normalizeNativeViews, normalizeNativeViewDocument } from './ui/nativeViewPolicy'
-import { normalizeResultPresentations } from './ui/resultPresentationPolicy'
-import { getComponentTarget } from './ui/componentRegistry'
+} from './constants.js'
+import { normalizeComponentStylePacks } from './ui/stylePolicy.js'
+import { normalizeFonts, validateFontFiles } from './ui/fontRegistry.js'
+import { normalizeComponentOverridePacks } from './ui/overridePolicy.js'
+import { normalizeNativeViews, normalizeNativeViewDocument } from './ui/nativeViewPolicy.js'
+import { normalizeResultPresentations } from './ui/resultPresentationPolicy.js'
+import { getComponentTarget } from './ui/componentRegistry.js'
 
 const MAX_PLUGIN_SIZE = 32 * 1024 * 1024
 const MAX_FILE_COUNT = 256

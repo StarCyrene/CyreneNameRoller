@@ -53,9 +53,9 @@
 import { computed, ref, watch } from 'vue'
 import ClassroomSheet from '../components/roller/ClassroomSheet.vue'
 import CountStepper from '../components/roller/CountStepper.vue'
-import { useSettingsStore } from '../stores/settings'
-import { useClassroomRounds } from '../stores/classroomRounds'
-import { boundCount } from '../utils/classroomRounds'
+import { useSettingsStore } from '../stores/settings.js'
+import { useClassroomRounds } from '../stores/classroomRounds.js'
+import { boundCount } from '../utils/classroomRounds.js'
 const settings = useSettingsStore()
 const rounds = useClassroomRounds()
 const lights = [[34,104,.75],[71,64,.58],[131,57,1.15],[149,104,.6]]

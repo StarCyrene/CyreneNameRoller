@@ -1,4 +1,4 @@
-import { getComponentTarget } from './componentRegistry'
+import { getComponentTarget } from './componentRegistry.js'
 
 const VISIBILITIES = new Set(['visible', 'hidden', 'replaced'])
 const LAYOUTS = new Set(['collapse', 'reserve', 'compact'])

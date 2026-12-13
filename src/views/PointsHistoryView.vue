@@ -65,11 +65,11 @@
 <script setup>
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import I18nDataSelect from '../components/I18nDataSelect.vue'
-import { useNamesStore } from '../stores/names'
-import { usePointsStore } from '../stores/points'
-import { useSettingsStore } from '../stores/settings'
-import { t } from '../utils/i18n'
-import { saveTextFile } from '../utils/desktopFiles'
+import { useNamesStore } from '../stores/names.js'
+import { usePointsStore } from '../stores/points.js'
+import { useSettingsStore } from '../stores/settings.js'
+import { t } from '../utils/i18n.js'
+import { saveTextFile } from '../utils/desktopFiles.js'
 import { POINTS_SOURCES, deltaTone, signedScore, sourceLabel } from '../utils/pointsMath.js'
 
 const namesStore = useNamesStore()

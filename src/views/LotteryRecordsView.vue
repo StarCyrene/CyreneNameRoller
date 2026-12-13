@@ -30,9 +30,9 @@
 <script setup>
 import I18nDataSelect from '../components/I18nDataSelect.vue'
 import { computed, inject, onMounted, ref } from 'vue'
-import { usePrizesStore } from '../stores/prizes'
-import { useNamesStore } from '../stores/names'
-import { useSettingsStore } from '../stores/settings'
+import { usePrizesStore } from '../stores/prizes.js'
+import { useNamesStore } from '../stores/names.js'
+import { useSettingsStore } from '../stores/settings.js'
 
 const prizes = usePrizesStore()
 const names = useNamesStore()

@@ -102,10 +102,10 @@
 import I18nDataSelect from '../components/I18nDataSelect.vue'
 import { ref, computed, inject, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { useNamesStore } from '../stores/names'
-import { usePointsStore } from '../stores/points'
-import { useSettingsStore } from '../stores/settings'
-import { t } from '../utils/i18n'
+import { useNamesStore } from '../stores/names.js'
+import { usePointsStore } from '../stores/points.js'
+import { useSettingsStore } from '../stores/settings.js'
+import { t } from '../utils/i18n.js'
 
 const router = useRouter()
 const namesStore = useNamesStore()

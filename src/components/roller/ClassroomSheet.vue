@@ -13,8 +13,8 @@
 </template>
 <script setup>
 import { computed } from 'vue'
-import { useNamesStore } from '../../stores/names'
-import { useSettingsStore } from '../../stores/settings'
+import { useNamesStore } from '../../stores/names.js'
+import { useSettingsStore } from '../../stores/settings.js'
 defineProps({ title: String, description: String, locked: Boolean, wide: Boolean })
 const names = useNamesStore()
 const settings = useSettingsStore()

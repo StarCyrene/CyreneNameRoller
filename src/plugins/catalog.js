@@ -1,4 +1,4 @@
-import { pluginSourceCandidates } from './constants'
+import { pluginSourceCandidates } from './constants.js'
 
 export function repositorySlug(repository) {
   const value = typeof repository === 'string' ? repository : repository?.url

@@ -1,4 +1,4 @@
-export { ttsService } from './service'
+export { ttsService } from './service.js'
 export {
   TTS_PROVIDERS,
   TTS_PROVIDER_IDS,
@@ -14,4 +14,4 @@ export {
   MIMO_VOICES,
   OPENAI_VOICES,
   OPENAI_MODELS
-} from './catalog'
+} from './catalog.js'
