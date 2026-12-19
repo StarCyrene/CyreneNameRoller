@@ -4,6 +4,7 @@ import { tauriAPI, isTauri } from './tauriAPI.js'
 import { useSettingsStore } from '../stores/settings.js'
 import { getUpdatePlatformId } from './desktopRuntime.js'
 import { findPlatformAsset as findUpdateAsset } from './updateAsset.mjs'
+import { reportError } from './errorReporting.js'
 
 const GITHUB_REPO = 'StarCyrene/CyreneNameRoller'
 const GHPROXY_BASE = 'https://gh.昔涟.cn/'
@@ -193,6 +194,7 @@ export async function downloadUpdate(bannerFn = null) {
     }
   } catch (error) {
     console.error('Download failed:', error)
+    reportError(error, { tags: { source: 'updater_download' } })
     updateState.value.downloadProgress = 0
     if (bannerHandle) {
       bannerHandle.update({ message: `更新失败：${error?.message || error}`, icon: 'warning-16-regular', type: 'warning', progress: 0, duration: 8000 })

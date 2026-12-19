@@ -2,8 +2,10 @@
   <Teleport to="body">
     <div
       v-if="open"
+      :key="popKey"
       ref="panelRef"
       class="points-quick-menu"
+      :class="`pqm-from-${placement}`"
       :style="{ left: `${position.left}px`, top: `${position.top}px` }"
       role="dialog"
       :aria-label="headline"
@@ -107,6 +109,8 @@ const subjectId = ref('')
 const lessonKey = ref('__current__')
 const todayLessons = ref([])
 const position = ref({ left: 0, top: 0 })
+const placement = ref('right')
+const popKey = ref(0)
 
 const open = computed(() => pointsQuickMenu.open)
 const target = computed(() => pointsQuickMenu.target)
@@ -195,16 +199,40 @@ async function place() {
   await nextTick()
   const element = panelRef.value
   if (!element) return
-  const rect = element.getBoundingClientRect()
+  // 用布局尺寸而不是 getBoundingClientRect，弹出动画的缩放/位移不会影响定位。
+  const width = element.offsetWidth
+  const height = element.offsetHeight
   const margin = 8
-  const anchorX = pointsQuickMenu.x
-  const anchorY = pointsQuickMenu.y
-  let left = anchorX + 14
-  if (left + rect.width + margin > window.innerWidth) left = anchorX - rect.width - 14
-  left = Math.min(Math.max(margin, left), Math.max(margin, window.innerWidth - rect.width - margin))
-  let top = anchorY - rect.height / 2
-  top = Math.min(Math.max(margin, top), Math.max(margin, window.innerHeight - rect.height - margin))
-  position.value = { left, top }
+  const gap = 12
+  const viewportWidth = window.innerWidth
+  const viewportHeight = window.innerHeight
+  const anchor = pointsQuickMenu.anchor || {
+    left: pointsQuickMenu.x, right: pointsQuickMenu.x, top: pointsQuickMenu.y, bottom: pointsQuickMenu.y,
+    width: 0, height: 0
+  }
+  const clampLeft = value => Math.min(Math.max(margin, value), Math.max(margin, viewportWidth - width - margin))
+  const clampTop = value => Math.min(Math.max(margin, value), Math.max(margin, viewportHeight - height - margin))
+  let side = 'right'
+  let left = anchor.right + gap
+  let top = anchor.top + anchor.height / 2 - height / 2
+
+  // 优先贴着名字的左右两侧放；两侧都放不下时改到名字下方或上方，避免遮住名字。
+  if (left + width + margin > viewportWidth) {
+    left = anchor.left - gap - width
+    side = 'left'
+  }
+  if (left < margin) {
+    left = clampLeft(anchor.left + anchor.width / 2 - width / 2)
+    if (anchor.bottom + gap + height + margin <= viewportHeight) {
+      top = anchor.bottom + gap
+      side = 'below'
+    } else {
+      top = anchor.top - gap - height
+      side = 'above'
+    }
+  }
+  placement.value = side
+  position.value = { left: clampLeft(left), top: clampTop(top) }
 }
 
 function onPointerDown(event) {
@@ -231,8 +259,19 @@ function detach() {
   window.removeEventListener('resize', place)
 }
 
+// 菜单开着时再点另一个名字，也要重新定位并重播弹出动画。
+watch(
+  () => [pointsQuickMenu.x, pointsQuickMenu.y, pointsQuickMenu.target?.kind, pointsQuickMenu.target?.id, pointsQuickMenu.target?.name],
+  () => {
+    if (!open.value) return
+    popKey.value += 1
+    void place()
+  }
+)
+
 watch(open, async isOpen => {
   if (isOpen) {
+    popKey.value += 1
     delta.value = 1
     lessonKey.value = '__current__'
     void ccicStore.fetchTodayLessons().then(list => { todayLessons.value = list })
@@ -319,6 +358,47 @@ async function confirm() {
   color: var(--text-primary);
   font-family: var(--font-ui);
   outline: none;
+  transform-origin: left center;
+}
+
+.points-quick-menu.pqm-from-right {
+  transform-origin: left center;
+  animation: pqm-pop-right .28s cubic-bezier(.34, 1.56, .64, 1) both;
+}
+
+.points-quick-menu.pqm-from-left {
+  transform-origin: right center;
+  animation: pqm-pop-left .28s cubic-bezier(.34, 1.56, .64, 1) both;
+}
+
+.points-quick-menu.pqm-from-below {
+  transform-origin: center top;
+  animation: pqm-pop-below .28s cubic-bezier(.34, 1.56, .64, 1) both;
+}
+
+.points-quick-menu.pqm-from-above {
+  transform-origin: center bottom;
+  animation: pqm-pop-above .28s cubic-bezier(.34, 1.56, .64, 1) both;
+}
+
+@keyframes pqm-pop-right {
+  from { opacity: 0; transform: translateX(-16px) scale(.82); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes pqm-pop-left {
+  from { opacity: 0; transform: translateX(16px) scale(.82); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes pqm-pop-below {
+  from { opacity: 0; transform: translateY(-14px) scale(.86); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes pqm-pop-above {
+  from { opacity: 0; transform: translateY(14px) scale(.86); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .pqm-head {
@@ -427,4 +507,16 @@ async function confirm() {
 @media (max-width: 420px) {
   .points-quick-menu { width: min(268px, calc(100vw - 16px)); }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .points-quick-menu.pqm-from-right,
+  .points-quick-menu.pqm-from-left,
+  .points-quick-menu.pqm-from-below,
+  .points-quick-menu.pqm-from-above { animation: none; }
+}
+
+:global(.perf-no-anim) .points-quick-menu.pqm-from-right,
+:global(.perf-no-anim) .points-quick-menu.pqm-from-left,
+:global(.perf-no-anim) .points-quick-menu.pqm-from-below,
+:global(.perf-no-anim) .points-quick-menu.pqm-from-above { animation: none; }
 </style>

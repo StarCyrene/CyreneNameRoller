@@ -1011,6 +1011,8 @@ onBeforeUnmount(() => { stopRollTicker(); clearTimeout(autoStopTimer); clearInte
   box-shadow: var(--plugin-component-roller-result-shadow, none);
 }
 
+/* 舞台本身不拦截指针，但已揭晓的结果名字要能点击加分。 */
+.display-container :deep(.verified-result) { pointer-events: auto; }
 .name-display { position: absolute; white-space: nowrap; overflow: visible; font-family: var(--plugin-component-roller-result-font-family, var(--font-display)); font-weight: var(--plugin-component-roller-result-font-weight, 700); color: var(--plugin-component-roller-result-foreground, var(--text-primary)); line-height: 1.05; letter-spacing: 0.5px; transition: left 0.3s ease, top 0.3s ease, width 0.3s ease, font-size 0.3s ease, opacity 0.3s ease; text-shadow: 0 4px 20px rgba(234, 94, 193, 0.15); z-index: 5; }
 .name-display::before { content: ''; position: absolute; inset: -4px; background: var(--accent); border-radius: var(--radius-sm); z-index: -1; opacity: 0; transition: opacity 0.3s ease; }
 .name-display.rainbow {

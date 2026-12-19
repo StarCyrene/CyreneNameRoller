@@ -15,6 +15,7 @@ import { normalizeAutoStopDuration } from '../utils/autoStop.mjs'
 import { normalizePointerDrawingSpeed } from '../utils/pointerDrawingPreferences.mjs'
 import { normalizeSettingsLocale, selectInterfaceLanguage } from '../utils/settingsLocale.mjs'
 import { normalizeTtsSettings } from '../utils/tts/preferences.js'
+import { reportError } from '../utils/errorReporting.js'
 
 const DEFAULT_SETTINGS = {
   recordCounts: true,
@@ -57,6 +58,7 @@ const DEFAULT_SETTINGS = {
   pointerHideWorkerPointers: false,
   dockCollapsed: false,
   disableSplash: false,
+  diagnosticsEnabled: true,
   floatingWindowEnabled: false,
   floatingWindowStyle: 'text',
   floatingWindowOpacity: 100,
@@ -120,6 +122,7 @@ export const useSettingsStore = defineStore('settings', () => {
       const saved = await dataBridge.load('settings')
       if (saved && typeof saved === 'object') {
         settings.value = { ...DEFAULT_SETTINGS, ...saved, ...normalizeSettingsLocale(saved) }
+        settings.value.diagnosticsEnabled = settings.value.diagnosticsEnabled !== false
         settings.value.newMemberCountMode = settings.value.newMemberCountMode === 'zero' ? 'zero' : 'midpoint'
         settings.value.floatingWindowStyle = normalizeFloatingWindowStyle(settings.value.floatingWindowStyle)
         settings.value.floatingWindowOpacity = normalizeFloatingWindowOpacity(settings.value.floatingWindowOpacity)
@@ -142,6 +145,7 @@ export const useSettingsStore = defineStore('settings', () => {
       }
     } catch (e) {
       console.error('[settings] initialize failed:', e)
+      reportError(e, { tags: { source: 'store_init', store: 'settings' } })
     }
     isLoaded.value = true
     applyUIScale()

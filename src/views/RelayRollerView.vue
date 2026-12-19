@@ -27,7 +27,7 @@
         <h2 id="relay-log-title">{{ complete ? (en ? 'Round complete' : '本轮传灯完成') : (en ? 'Path of the light' : '灯走过的路') }}</h2>
         <ol v-if="current" ref="trail" class="relay-trail" tabindex="0" role="list" aria-labelledby="relay-log-title">
           <li v-for="(person,i) in rounds.turns" :key="person.id" :aria-current="i === rounds.turns.length - 1 ? 'step' : undefined">
-            <span aria-hidden="true">{{ i+1 }}</span><strong translate="no">{{ displayName(person) }}</strong>
+            <span aria-hidden="true">{{ i+1 }}</span><strong translate="no" :data-points-person="person.isGroup ? null : person.id" :data-points-group="person.isGroup ? person.id : null" :data-points-name="displayName(person)">{{ displayName(person) }}</strong>
           </li>
         </ol>
         <p v-else class="classroom-caption">{{ en ? 'Names will appear here in the order they receive the light.' : '第一盏灯亮起后，名字会按接到灯的顺序留在这里。' }}</p>
