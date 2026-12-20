@@ -2,6 +2,7 @@
   <SplashScreen v-if="!isFloatingRoute && showSplash" @done="showSplash = false" />
   <router-view v-else-if="isFloatingRoute" />
   <AppLayout v-else />
+  <TelemetryNotice v-if="!isFloatingRoute && !showSplash && noticeKind" :kind="noticeKind" @done="noticeKind = null" />
 </template>
 
 <script setup>
@@ -9,7 +10,9 @@ import { ref, onMounted, onBeforeUnmount, computed, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppLayout from './components/layout/AppLayout.vue'
 import SplashScreen from './components/SplashScreen.vue'
+import TelemetryNotice from './components/TelemetryNotice.vue'
 import { useSettingsStore } from './stores/settings.js'
+import { getTelemetryNoticeKind } from './utils/telemetryNotice.js'
 import { tauriAPI } from './utils/tauriAPI.js'
 import { getDesktopPlatform } from './utils/desktopRuntime.js'
 import { dispatchUriNavigation, parseCyreneUri, parseWebHash } from './utils/uriNavigation.js'
@@ -25,6 +28,7 @@ const isFloatingRoute = computed(() => route.path === '/floating')
 const initialSplash = !isFloatingRoute.value && settingsStore.settings.disableSplash !== true
 const showSplash = ref(initialSplash)
 const splashPlayed = ref(initialSplash)
+const noticeKind = ref(getTelemetryNoticeKind({ hasExistingData: !settingsStore.isFreshInstall }))
 let unlistenMainShown
 let unlistenUriOpen
 

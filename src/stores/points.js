@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { readLessonSnapshot } from './ccic.js'
 import { computed, ref } from 'vue'
 import { dataBridge } from '../utils/dataBridge.js'
+import { reportError } from '../utils/errorReporting.js'
 import {
   POINTS_VERSION,
   PRESET_SUBJECTS,
@@ -126,12 +127,16 @@ export const usePointsStore = defineStore('points', () => {
       saved = await dataBridge.load('points')
     } catch (error) {
       console.error('[points] load failed:', error)
+      reportError(error, { tags: { source: 'store_init', store: 'points' } })
     }
     data.value = normalizeData(saved)
     isLoaded.value = true
     // 首次启动、或旧数据缺字段时补一次写入，保证后续读取拿到完整结构。
     if (!saved || JSON.stringify(saved) !== JSON.stringify(data.value)) {
-      try { await save() } catch (error) { console.error('[points] initial save failed:', error) }
+      try { await save() } catch (error) {
+        console.error('[points] initial save failed:', error)
+        reportError(error, { tags: { source: 'store_init_save', store: 'points' } })
+      }
     }
   }
 

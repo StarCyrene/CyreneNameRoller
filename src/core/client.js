@@ -6,6 +6,7 @@ import { usePrizesStore } from '../stores/prizes.js'
 import { announceDrawResult, commitCoreStateTransaction, stampDrawRecords } from '../plugins/coreDraw.js'
 import { normalizeCoreCaller, normalizeCoreCardInput, normalizeCoreCommitState, normalizeCoreDrawInput, normalizeCoreMaintenanceInput, validateSeatDraw } from './protocol.js'
 import { isTauri, tauriAPI } from '../utils/tauriAPI.js'
+import { reportError } from '../utils/errorReporting.js'
 import { CORE_DRAW_SOURCES } from '../utils/recordSources.mjs'
 
 class CoreClient {
@@ -44,10 +45,17 @@ class CoreClient {
     worker.onmessage = event => this.handleWorkerMessage(worker, event)
     worker.onerror = event => {
       const error = Object.assign(new Error(event.message || 'Core Worker crashed'), { code: 'CORE_TRANSACTION_REJECTED' })
+      reportError(error, {
+        tags: { source: 'core_worker' },
+        contexts: { worker: { filename: event.filename || '', lineno: event.lineno || 0 } }
+      })
       for (const pending of this.pending.values()) pending.reject(error)
       this.pending.clear()
       worker.terminate()
       if (this.worker === worker) this.worker = null
+    }
+    worker.onmessageerror = () => {
+      reportError(new Error('Core Worker message deserialization failed'), { tags: { source: 'core_worker_message' } })
     }
     return worker
   }
