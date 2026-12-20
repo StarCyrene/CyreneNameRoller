@@ -10,6 +10,7 @@ import {
   buildPersonRanking,
   clampDelta,
   importedSubject,
+  lessonSubject,
   mergeSubjects,
   podiumHeight,
   podiumSlots,
@@ -75,6 +76,17 @@ test('pure helpers clamp deltas, sum subjects and keep score maps immutable', ()
   assert.equal(signedScore(-2), '-2')
   assert.equal(signedScore(0), '0')
   assert.equal(importedSubject().name, '导入积分')
+
+  // 课程标签合并后：优先匹配已有科目，其次预设，最后按同名新建。
+  const subjects = [
+    { id: 'chinese', name: '语文', enName: 'Chinese' },
+    { id: 'custom-math', name: '数学', enName: 'Math' }
+  ]
+  assert.deepEqual(lessonSubject(subjects, '语文'), { id: 'chinese', name: '语文', enName: 'Chinese', existing: true })
+  assert.deepEqual(lessonSubject(subjects, 'math'), { id: 'custom-math', name: '数学', enName: 'Math', existing: true })
+  assert.deepEqual(lessonSubject(subjects, 'English'), { id: 'english', name: '英语', enName: 'English', existing: false })
+  assert.deepEqual(lessonSubject(subjects, '班会'), { id: 'lesson-班会', name: '班会', enName: '', existing: false })
+  assert.equal(lessonSubject(subjects, '  '), null)
 })
 
 test('ranking shares ranks on ties and keeps the podium order second-first-third', () => {
@@ -270,6 +282,14 @@ test('manual fixed values become deltas, imports replace totals and providers me
     points.importListTotals(listId, { [person.id]: 8 })
     assert.equal(points.personScore(listId, person.id), 8)
     assert.equal(points.personScore(listId, person.id, 'imported'), 8)
+
+    // 昔连同步的科目并入积分科目表，手动删除后不会被再次补回。
+    assert.equal(points.syncExternalSubjects([{ id: 'lesson-班会', name: '班会' }]), 1)
+    assert.equal(points.syncExternalSubjects([{ id: 'lesson-班会', name: '班会' }]), 0)
+    assert.equal(points.subjects.some(subject => subject.id === 'lesson-班会'), true)
+    assert.equal(points.removeSubject('lesson-班会'), true)
+    assert.equal(points.syncExternalSubjects([{ id: 'lesson-班会', name: '班会' }]), 0)
+    assert.equal(points.subjects.some(subject => subject.id === 'lesson-班会'), false)
 
     const unregister = points.registerSubjectProvider(() => [{ id: 'club', name: '社团' }, { id: 'club', name: '重复' }])
     assert.equal(points.subjects.filter(subject => subject.id === 'club').length, 1)

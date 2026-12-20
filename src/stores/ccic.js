@@ -9,6 +9,7 @@ export const useCcicStore = defineStore('ccic', () => {
   const connected = ref(false)
   const port = ref(0)
   const lesson = ref(null)
+  const todayLessons = ref([])
   const error = ref('')
   const starting = ref(false)
 
@@ -19,16 +20,33 @@ export const useCcicStore = defineStore('ccic', () => {
   const state = computed(() => lesson.value?.state || 'none')
   const currentSubject = computed(() => (lesson.value?.state === 'class' ? lesson.value.subject || '' : ''))
   const isInClass = computed(() => state.value === 'class')
+  // 从当前课程与今日课表提取去重后的科目名，供积分科目表同步。
+  const lessonSubjects = computed(() => {
+    const names = []
+    const seen = new Set()
+    const push = value => {
+      const name = String(value || '').trim()
+      const key = name.toLowerCase()
+      if (!name || seen.has(key)) return
+      seen.add(key)
+      names.push(name)
+    }
+    if (state.value === 'class') push(lesson.value?.subject)
+    for (const item of todayLessons.value) push(item?.subject)
+    return names
+  })
 
   async function initialize() {
     if (starting.value) return
     starting.value = true
     try {
       offStatus = ccicClient.on('status', snapshot => {
+        const reconnected = snapshot.connected && !connected.value
         connected.value = snapshot.connected
         port.value = snapshot.port
         error.value = snapshot.error || ''
         if (snapshot.lesson) lesson.value = snapshot.lesson
+        if (reconnected) void fetchTodayLessons()
       })
       offLesson = ccicClient.on('lesson', value => {
         lesson.value = value
@@ -41,6 +59,7 @@ export const useCcicStore = defineStore('ccic', () => {
       connected.value = ccicClient.connected
       port.value = ccicClient.port
       lesson.value = ccicClient.lastLesson
+      if (connected.value) void fetchTodayLessons()
     } finally {
       starting.value = false
     }
@@ -78,7 +97,9 @@ export const useCcicStore = defineStore('ccic', () => {
     if (!ccicClient.connected || ccicClient.transport === 'uri') return []
     try {
       const data = await ccicClient.request('getTodayLessons')
-      return Array.isArray(data?.lessons) ? data.lessons : []
+      const list = Array.isArray(data?.lessons) ? data.lessons : []
+      todayLessons.value = list
+      return list
     } catch {
       return []
     }
@@ -207,11 +228,13 @@ export const useCcicStore = defineStore('ccic', () => {
     connected,
     port,
     lesson,
+    todayLessons,
     error,
     starting,
     state,
     currentSubject,
     isInClass,
+    lessonSubjects,
     initialize,
     dispose,
     setTransport,

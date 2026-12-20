@@ -104,6 +104,26 @@ export function mergeSubjects(...lists) {
   return merged
 }
 
+// 课程标签与积分科目合并后，从课节科目名推导积分科目。
+// 先匹配已有科目（id / 中文名 / 英文名），再回退到预设科目，最后按同名新建。
+export function lessonSubject(subjects, subjectName) {
+  const name = String(subjectName || '').trim()
+  if (!name) return null
+  const folded = name.toLowerCase()
+  const list = normalizeSubjects(subjects)
+  const matched = list.find(subject =>
+    subject.id.toLowerCase() === folded ||
+    subject.name.toLowerCase() === folded ||
+    subject.enName.toLowerCase() === folded
+  )
+  if (matched) return { ...matched, existing: true }
+  const preset = PRESET_SUBJECTS.find(subject =>
+    subject.name.toLowerCase() === folded || subject.enName.toLowerCase() === folded
+  )
+  if (preset) return { ...preset, existing: false }
+  return { id: `lesson-${name}`, name, enName: '', existing: false }
+}
+
 export function importedSubject() {
   return { ...IMPORTED_SUBJECT }
 }

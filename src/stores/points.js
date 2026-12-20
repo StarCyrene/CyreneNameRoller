@@ -83,10 +83,16 @@ function sanitizeHistory(history) {
     }))
 }
 
+function normalizeDismissed(input) {
+  if (!Array.isArray(input)) return []
+  return [...new Set(input.map(id => String(id || '').trim()).filter(Boolean))]
+}
+
 function normalizeData(raw) {
-  const next = { version: POINTS_VERSION, subjects: [], lists: {} }
+  const next = { version: POINTS_VERSION, subjects: [], dismissedSubjects: [], lists: {} }
   const subjects = normalizeSubjects(raw?.subjects)
   next.subjects = subjects.length ? subjects : PRESET_SUBJECTS.map(subject => ({ ...subject }))
+  next.dismissedSubjects = normalizeDismissed(raw?.dismissedSubjects)
   const lists = raw?.lists && typeof raw.lists === 'object' ? raw.lists : {}
   for (const [listId, bucket] of Object.entries(lists)) {
     if (!listId || !bucket || typeof bucket !== 'object') continue
@@ -100,7 +106,7 @@ function normalizeData(raw) {
 }
 
 function defaultData() {
-  return { version: POINTS_VERSION, subjects: PRESET_SUBJECTS.map(subject => ({ ...subject })), lists: {} }
+  return { version: POINTS_VERSION, subjects: PRESET_SUBJECTS.map(subject => ({ ...subject })), dismissedSubjects: [], lists: {} }
 }
 
 export const usePointsStore = defineStore('points', () => {
@@ -289,7 +295,12 @@ export const usePointsStore = defineStore('points', () => {
   }
 
   function resetAll() {
-    data.value = { version: POINTS_VERSION, subjects: data.value.subjects.map(subject => ({ ...subject })), lists: {} }
+    data.value = {
+      version: POINTS_VERSION,
+      subjects: data.value.subjects.map(subject => ({ ...subject })),
+      dismissedSubjects: [...(data.value.dismissedSubjects || [])],
+      lists: {}
+    }
     save()
   }
 
@@ -321,9 +332,27 @@ export const usePointsStore = defineStore('points', () => {
     if (!subjectName) return null
     const normalized = { id: String(id || '').trim() || `subject-${generateId()}`, name: subjectName, enName: String(enName || '').trim() }
     if (data.value.subjects.some(subject => subject.id === normalized.id)) return null
+    data.value.dismissedSubjects = (data.value.dismissedSubjects || []).filter(item => item !== normalized.id)
     data.value.subjects.push(normalized)
     save()
     return normalized
+  }
+
+  // 从昔连 / ClassIsland 同步科目：只补新科目，用户手动删掉的科目不会再加回来。
+  function syncExternalSubjects(input) {
+    const normalized = normalizeSubjects(input)
+    if (!normalized.length) return 0
+    const dismissed = new Set(data.value.dismissedSubjects || [])
+    const existing = new Set(data.value.subjects.map(subject => subject.id))
+    let added = 0
+    for (const subject of normalized) {
+      if (dismissed.has(subject.id) || existing.has(subject.id)) continue
+      data.value.subjects.push({ ...subject })
+      existing.add(subject.id)
+      added += 1
+    }
+    if (added) save()
+    return added
   }
 
   function updateSubject(id, patch) {
@@ -337,6 +366,7 @@ export const usePointsStore = defineStore('points', () => {
       // 科目 id 是分值的键，改名时要连同所有名单里的分数一起搬过去。
       renameSubjectKey(subject.id, nextId)
       subject.id = nextId
+      data.value.dismissedSubjects = (data.value.dismissedSubjects || []).filter(item => item !== nextId)
     }
     save()
     return true
@@ -370,6 +400,10 @@ export const usePointsStore = defineStore('points', () => {
     const index = data.value.subjects.findIndex(subject => subject.id === id)
     if (index === -1) return false
     data.value.subjects.splice(index, 1)
+    // 记下来源科目已被手动删除，昔连下次同步时不再自动补回。
+    const dismissed = new Set(data.value.dismissedSubjects || [])
+    dismissed.add(String(id))
+    data.value.dismissedSubjects = [...dismissed]
     for (const bucket of Object.values(data.value.lists)) {
       for (const [personId, scores] of Object.entries(bucket.persons)) {
         bucket.persons[personId] = withoutSubject(scores, id)
@@ -397,6 +431,7 @@ export const usePointsStore = defineStore('points', () => {
 
   function resetSubjects() {
     data.value.subjects = PRESET_SUBJECTS.map(subject => ({ ...subject }))
+    data.value.dismissedSubjects = []
     save()
   }
 
@@ -404,6 +439,7 @@ export const usePointsStore = defineStore('points', () => {
     const normalized = normalizeSubjects([subject])[0]
     if (!normalized) return
     if (data.value.subjects.some(item => item.id === normalized.id)) return
+    data.value.dismissedSubjects = (data.value.dismissedSubjects || []).filter(item => item !== normalized.id)
     data.value.subjects.push(normalized)
     save()
   }
@@ -501,6 +537,7 @@ export const usePointsStore = defineStore('points', () => {
     moveSubject,
     resetSubjects,
     ensureSubject,
+    syncExternalSubjects,
     registerSubjectProvider,
     exportListPoints,
     importListPoints,

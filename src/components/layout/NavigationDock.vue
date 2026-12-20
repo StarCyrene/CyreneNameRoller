@@ -19,14 +19,6 @@
       </div>
 
       <div class="dock-items">
-        <div v-if="phoneDrawer" class="dock-scan-row">
-          <router-link to="/sync/receive" class="dock-scan-button"
-            :title="lang === 'en' ? 'Scan to receive' : '扫码接收'"
-            :aria-label="lang === 'en' ? 'Scan to receive' : '扫码接收'"
-            draggable="false" @click="closeSecondaryMenu">
-            <Icon icon="fluent:qr-code-20-regular" :width="20" />
-          </router-link>
-        </div>
         <template v-for="item in mainItems" :key="item.id">
           <router-link
             v-if="item.to"
@@ -136,6 +128,13 @@
         >
           <Icon icon="fluent:info-24-regular" :width="20" class="dock-item-icon" />
           <span v-if="!dockCollapsed" class="dock-item-label">{{ lang === 'en' ? 'About' : '关于' }}</span>
+          <span
+            v-if="phoneDrawer && versionBadgeOverride.visibility !== 'hidden'"
+            class="dock-item-version"
+            data-plugin-component="app.version-badge"
+            :class="{ 'plugin-reserved': versionBadgeOverride.layout === 'reserve' }"
+            :style="pluginsStore.componentStyleStyle('app.version-badge')"
+          >{{ APP_VERSION_PREFIX }}{{ APP_VERSION }}({{ APP_BUILD }})</span>
         </router-link>
       </div>
     </div>
@@ -163,10 +162,12 @@ import { t } from '../../utils/i18n.js'
 import { getIndicatorDirection, getIndicatorGeometry, getIndicatorTransition } from '../../utils/navigationIndicator.mjs'
 import { isTauri } from '../../utils/tauriAPI.js'
 import { getDesktopPlatform } from '../../utils/desktopRuntime.js'
+import { APP_VERSION, APP_VERSION_PREFIX, APP_BUILD } from '../../utils/version.js'
 
 const route = useRoute()
 const settingsStore = useSettingsStore()
 const pluginsStore = usePluginsStore()
+const versionBadgeOverride = computed(() => pluginsStore.componentOverrideState('app.version-badge'))
 const lang = computed(() => settingsStore.settings.language)
 const props = defineProps({ dockCollapsed: Boolean, phoneDrawer: Boolean })
 const emit = defineEmits(['toggle-dock', 'open-drawer', 'close-drawer'])
@@ -299,15 +300,13 @@ function animatePrimaryPanel(open) {
   if (!panel) return
   gsap.killTweensOf(panel)
   if (motionDisabled()) {
-    gsap.set(panel, { xPercent: open ? -100 : 0 })
+    gsap.set(panel, { x: 0, xPercent: open ? -100 : 0 })
     return
   }
-  gsap.to(panel, {
-    xPercent: open ? -100 : 0,
-    duration: 0.26,
-    ease: 'power2.inOut',
-    overwrite: 'auto'
-  })
+  gsap.fromTo(panel,
+    { x: 0, xPercent: open ? 0 : -100 },
+    { x: 0, xPercent: open ? -100 : 0, duration: 0.26, ease: 'power2.inOut', overwrite: 'auto' }
+  )
 }
 
 watch([() => route.path, () => props.phoneDrawer], ([path, phoneDrawer]) => {
@@ -329,14 +328,21 @@ watch([lang, pluginDockItems], () => syncIndicatorAfterLayout(false))
 function openSecondaryMenu(menu) {
   activeSecondaryMenu.value = menu
   emit('open-drawer')
-  if (props.phoneDrawer) nextTick(() => dockRef.value?.querySelector('.secondary-sidebar-menu__back')?.focus())
+  if (props.phoneDrawer) {
+    nextTick(() => {
+      // 聚焦隐藏/滑动中的按钮时不能让抽屉容器自己横向滚动，否则会抵消滑入动画。
+      if (dockRef.value) dockRef.value.scrollLeft = 0
+      dockRef.value?.querySelector('.secondary-sidebar-menu__back')?.focus({ preventScroll: true })
+    })
+  }
 }
 
 async function closeSecondaryMenu({ restoreFocus = false } = {}) {
   activeSecondaryMenu.value = null
   if (restoreFocus) {
     await nextTick()
-    dockRef.value?.querySelector('.dock-primary .dock-item.active')?.focus()
+    if (dockRef.value) dockRef.value.scrollLeft = 0
+    dockRef.value?.querySelector('.dock-primary .dock-item.active')?.focus({ preventScroll: true })
   }
 }
 
@@ -396,7 +402,7 @@ const secondaryMenus = computed(() => ({
     items: [
       { id: 'people', label: t('personnelList', lang.value), icon: 'person-20-regular', to: '/lists' },
       { id: 'sync-send', label: lang.value === 'en' ? 'Sync to phone' : '同步到手机', icon: 'qr-code-20-regular', to: '/sync/send' },
-      ...(props.phoneDrawer ? [] : [{ id: 'sync-receive', label: lang.value === 'en' ? 'Scan to receive' : '扫码接收', icon: 'camera-20-regular', to: '/sync/receive' }]),
+      { id: 'sync-receive', label: lang.value === 'en' ? 'Scan to receive' : '扫码接收', icon: 'camera-20-regular', to: '/sync/receive' },
       { id: 'groups', label: lang.value === 'en' ? 'Groups' : '小组名单', icon: 'people-team-20-regular', to: '/group-manage' },
       { id: 'prizes', label: lang.value === 'en' ? 'Prizes' : '奖品管理', icon: 'clipboard-bullet-list-20-regular', to: '/lottery/prizes' }
     ]
@@ -414,7 +420,7 @@ const activeSecondaryConfig = computed(() => secondaryMenus.value[activeSecondar
 
 onMounted(() => {
   indicatorMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
-  gsap.set(dockPrimaryRef.value, { xPercent: activeSecondaryMenu.value ? -100 : 0 })
+  gsap.set(dockPrimaryRef.value, { x: 0, xPercent: activeSecondaryMenu.value ? -100 : 0 })
   syncIndicatorAfterLayout(false)
   indicatorResizeObserver = new ResizeObserver(() => syncIndicatorAfterLayout(false))
   if (dockRef.value) indicatorResizeObserver.observe(dockRef.value)
@@ -438,6 +444,7 @@ onBeforeUnmount(() => {
   width: var(--plugin-component-navigation-dock-size, var(--dock-width));
   height: 100%;
   overflow: hidden;
+  overflow: clip;
   border-right: 1px solid var(--border-subtle);
   background: var(--plugin-component-navigation-dock-background, var(--bg-acrylic));
   color: var(--plugin-component-navigation-dock-foreground, var(--text-secondary));
@@ -456,6 +463,7 @@ onBeforeUnmount(() => {
   flex: 1;
   flex-direction: column;
   min-height: 0;
+  will-change: transform;
 }
 
 .dock.secondary-open .dock-primary { pointer-events: none; }
@@ -499,18 +507,6 @@ onBeforeUnmount(() => {
 .dock-toggle:hover { background: var(--bg-hover); }
 .dock-logo-img { flex-shrink: 0; width: 24px; height: 24px; border-radius: 5px; object-fit: cover; }
 .dock-logo-text { min-width: 0; overflow: hidden; color: var(--text-primary); font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.dock-scan-row { display: flex; justify-content: flex-end; padding: 0 4px 4px; }
-.dock-scan-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  color: var(--text-secondary);
-}
-.dock-scan-button:hover, .dock-scan-button.active { color: var(--accent); background: var(--bg-hover); }
-
 .dock-items {
   display: flex;
   flex: 1;
@@ -566,6 +562,19 @@ onBeforeUnmount(() => {
   overflow: hidden;
   border-top: 1px solid var(--border-subtle);
 }
+
+.dock-item-version {
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--plugin-component-app-version-badge-foreground, var(--text-muted));
+  font-family: var(--plugin-component-app-version-badge-font-family, var(--font-ui));
+  font-size: var(--plugin-component-app-version-badge-font-size, 11px);
+  font-weight: var(--plugin-component-app-version-badge-font-weight, inherit);
+  opacity: 0.75;
+  white-space: nowrap;
+  letter-spacing: 0;
+}
+.dock-item-version.plugin-reserved { visibility: hidden; }
 
 .dock.phone-drawer {
   position: absolute;

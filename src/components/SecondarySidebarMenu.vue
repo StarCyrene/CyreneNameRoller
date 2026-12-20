@@ -3,11 +3,11 @@
     ref="menuRef"
     class="secondary-sidebar-menu"
     :class="{
-      'is-visible': panelVisible,
       'is-interactive': open,
       'is-collapsed': collapsed
     }"
     :aria-hidden="!open"
+    :inert="!open"
     @keydown.esc="goBack"
   >
     <div
@@ -26,7 +26,7 @@
 
     <nav class="secondary-sidebar-menu__list" @scroll="syncIndicatorAfterLayout(false)">
       <router-link
-        v-for="item in items"
+        v-for="item in displayedItems"
         :key="item.id"
         :to="item.to"
         class="secondary-sidebar-menu__item"
@@ -61,8 +61,8 @@ const router = useRouter()
 const menuRef = ref(null)
 const indicatorRef = ref(null)
 const indicatorVisible = ref(false)
-const panelVisible = ref(props.open)
-let panelAnimationToken = 0
+// 关闭时父级会立刻清空 items，这里保留上一份内容直到滑出动画结束，避免面板先变空白再滑走。
+const displayedItems = ref(props.items)
 let indicatorGeometry = null
 let indicatorResizeObserver = null
 let indicatorMotionQuery = null
@@ -102,24 +102,28 @@ function goBack() {
 function animatePanel(open) {
   const panel = menuRef.value
   if (!panel) return
-  const animationToken = ++panelAnimationToken
   gsap.killTweensOf(panel)
-  if (open) panelVisible.value = true
   if (motionDisabled()) {
     gsap.set(panel, { x: 0, xPercent: open ? 0 : 100 })
-    if (!open && animationToken === panelAnimationToken && !props.open) panelVisible.value = false
     return
   }
-  gsap.to(panel, {
-    x: 0,
-    xPercent: open ? 0 : 100,
-    duration: 0.26,
-    ease: 'power2.inOut',
-    overwrite: 'auto',
-    onComplete: () => {
-      if (!open && animationToken === panelAnimationToken && !props.open) panelVisible.value = false
+  // 显式指定起止位置，确保进入和返回都会完整播放 260ms 滑动。
+  // 面板不使用 visibility:hidden，避免部分移动端 GPU 图层在首次显示时跳过绘制。
+  gsap.fromTo(panel,
+    { x: 0, xPercent: open ? 100 : 0 },
+    {
+      x: 0,
+      xPercent: open ? 0 : 100,
+      duration: 0.26,
+      ease: 'power2.inOut',
+      overwrite: 'auto'
     }
-  })
+  )
+}
+
+async function navigateOnOpenIfNeeded() {
+  const target = itemForRoute() || initialItem()
+  if (props.navigateOnOpen && target && routePath(target.to) !== route.path) await router.push(target.to)
 }
 
 function activeIndicatorTarget() {
@@ -203,28 +207,23 @@ async function syncIndicatorAfterLayout(animate = false) {
 }
 
 watch(() => props.open, async open => {
-  if (open) {
-    panelVisible.value = true
-    await nextTick()
-    animatePanel(true)
-    syncIndicatorAfterLayout(false)
-    const target = itemForRoute() || initialItem()
-    if (props.navigateOnOpen && target && routePath(target.to) !== route.path) await router.push(target.to)
-    return
-  }
-  await nextTick()
-  animatePanel(false)
+  animatePanel(open)
   syncIndicatorAfterLayout(false)
-}, { immediate: true, flush: 'post' })
+  if (open) await navigateOnOpenIfNeeded()
+}, { flush: 'post' })
 
 watch(() => route.path, () => syncIndicatorAfterLayout(true))
-watch(() => props.items, () => syncIndicatorAfterLayout(false), { deep: true })
+watch(() => props.items, items => {
+  if (props.open || items.length) displayedItems.value = items
+  syncIndicatorAfterLayout(false)
+}, { deep: true })
 watch(() => props.collapsed, () => syncIndicatorAfterLayout(false))
 
 onMounted(() => {
   indicatorMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
   gsap.set(menuRef.value, { x: 0, xPercent: props.open ? 0 : 100 })
   syncIndicatorAfterLayout(false)
+  if (props.open) navigateOnOpenIfNeeded()
   indicatorResizeObserver = new ResizeObserver(() => syncIndicatorAfterLayout(false))
   if (menuRef.value) indicatorResizeObserver.observe(menuRef.value)
 })
@@ -249,11 +248,11 @@ onBeforeUnmount(() => {
   padding: 12px 6px;
   overflow: hidden;
   background: var(--bg-acrylic);
-  visibility: hidden;
   pointer-events: none;
+  transform: translateX(100%);
+  will-change: transform;
 }
 
-.secondary-sidebar-menu.is-visible { visibility: visible; }
 .secondary-sidebar-menu.is-interactive { pointer-events: auto; }
 
 .secondary-sidebar-menu__shared-indicator {

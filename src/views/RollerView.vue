@@ -39,10 +39,10 @@
       <template v-if="filterOverride.visibility !== 'hidden' || filtersCompactOpen">
         <div class="switches" data-plugin-component="roller.filters" :style="pluginsStore.componentStyleStyle('roller.filters')">
           <FluentTabs v-if="drawTargetOverride.visibility !== 'hidden'" class="draw-target-tabs" data-plugin-component="roller.filter.draw-target" :model-value="settings.groupMode ? 'groups' : 'people'" :options="drawTargetOptions" @update:model-value="onDrawTargetChange" />
+          <FluentTabs v-if="drawCountOverride.visibility !== 'hidden'" class="draw-count-tabs" data-plugin-component="roller.filter.draw-count" :model-value="settings.multiMode ? 'multiple' : 'single'" :options="drawCountOptions" @update:model-value="onDrawCountChange" />
           <Transition name="toggle-expand">
             <FluentTabs v-if="!settings.groupMode && genderOverride.visibility !== 'hidden'" class="gender-filter-tabs" data-plugin-component="roller.filter.gender" v-model="genderFilter" :options="genderFilterOptions" />
           </Transition>
-          <FluentTabs v-if="drawCountOverride.visibility !== 'hidden'" class="draw-count-tabs" data-plugin-component="roller.filter.draw-count" :model-value="settings.multiMode ? 'multiple' : 'single'" :options="drawCountOptions" @update:model-value="onDrawCountChange" />
           <Transition name="toggle-expand">
             <FluentTabs v-if="settings.multiMode && duplicatesOverride.visibility !== 'hidden'" class="duplicate-filter-tabs" data-plugin-component="roller.filter.duplicates" :model-value="settings.forbidDuplicates ? 'unique' : 'repeat'" :options="duplicateOptions" @update:model-value="onDuplicateModeChange" />
           </Transition>
@@ -70,7 +70,7 @@
       </div>
 
       <FluentButton :variant="isRunning ? 'danger' : 'primary'" size="lg" class="start-btn" data-plugin-component="roller.primary-action" :style="pluginsStore.componentStyleStyle('roller.primary-action')" :class="{ 'btn-dimmed': !canStart && !isRunning }" :disabled="isFinishing" @click="toggleRoll">
-        <FluentIcon :icon="isRunning ? 'stop-24-filled' : 'play-24-filled'" :width="18" />
+        <FluentIcon :icon="isRunning ? 'stop-24-filled' : 'play-24-filled'" :width="20" />
         {{ isRunning ? t('stop', lang) : t('start', lang) }}
         <span
           v-if="isRunning && settings.autoStop"
@@ -126,36 +126,36 @@ const filtersCompactOpen = ref(false)
 const listOptions = computed(() => namesStore.allLists.map(l => ({ value: l.id, label: l.name })))
 const genderFilter = ref('all')
 const drawTargetOptions = computed(() => [
-  { value: 'people', label: lang.value === 'en' ? 'Draw people' : '抽取人员', icon: 'fluent:person-24-regular' },
-  { value: 'groups', label: lang.value === 'en' ? 'Draw groups' : '抽取小组', icon: 'fluent:group-24-regular' }
+  { value: 'people', label: lang.value === 'en' ? 'People' : '人员', icon: 'fluent:person-24-regular' },
+  { value: 'groups', label: lang.value === 'en' ? 'Groups' : '小组', icon: 'fluent:group-24-regular' }
 ])
 const drawCountOptions = computed(() => [
   {
     value: 'single',
     label: settings.value.groupMode
-      ? (lang.value === 'en' ? 'Single draw' : '单次抽取')
-      : (lang.value === 'en' ? 'Draw one person' : '抽取单人'),
+      ? (lang.value === 'en' ? 'Single' : '单次')
+      : (lang.value === 'en' ? 'Single' : '单人'),
     icon: 'fluent:person-24-regular'
   },
   {
     value: 'multiple',
     label: settings.value.groupMode
-      ? (lang.value === 'en' ? 'Multiple draws' : '多次抽取')
-      : (lang.value === 'en' ? 'Draw multiple people' : '抽取多人'),
+      ? (lang.value === 'en' ? 'Multiple' : '多次')
+      : (lang.value === 'en' ? 'Multiple' : '多人'),
     icon: 'fluent:people-24-regular'
   }
 ])
 const genderFilterOptions = computed(() => [
   { value: 'all', label: lang.value === 'en' ? 'All' : '全部', icon: 'fluent:people-16-regular' },
-  { value: 'male', label: lang.value === 'en' ? 'Male only' : '仅男', symbol: '♂' },
-  { value: 'female', label: lang.value === 'en' ? 'Female only' : '仅女', symbol: '♀' }
+  { value: 'male', label: lang.value === 'en' ? 'Male' : '男', symbol: '♂' },
+  { value: 'female', label: lang.value === 'en' ? 'Female' : '女', symbol: '♀' }
 ])
 const countSettingLabel = computed(() => settings.value.groupMode
-  ? (lang.value === 'en' ? 'Draw count' : '抽取次数')
+  ? (lang.value === 'en' ? 'Draws' : '次数')
   : t('peopleCount', lang.value))
 const duplicateOptions = computed(() => [
-  { value: 'unique', label: lang.value === 'en' ? 'No repeats' : '禁止重复', icon: 'fluent:shield-checkmark-24-regular' },
-  { value: 'repeat', label: lang.value === 'en' ? 'Repeats allowed' : '允许重复', icon: 'fluent:arrow-repeat-all-24-regular' }
+  { value: 'unique', label: lang.value === 'en' ? 'Unique' : '不重复', icon: 'fluent:shield-checkmark-24-regular' },
+  { value: 'repeat', label: lang.value === 'en' ? 'Repeats' : '可重复', icon: 'fluent:arrow-repeat-all-24-regular' }
 ])
 
 const groupPoolCount = computed(() => {
@@ -1090,7 +1090,7 @@ onBeforeUnmount(() => { stopRollTicker(); clearTimeout(autoStopTimer); clearInte
     align-content: start;
     align-content: safe center;
     gap: 4px;
-    overflow: auto;
+    overflow: hidden auto;
     pointer-events: auto;
     min-width: 0;
     min-height: 0;
@@ -1110,17 +1110,38 @@ onBeforeUnmount(() => { stopRollTicker(); clearTimeout(autoStopTimer); clearInte
     white-space: normal;
     overflow-wrap: anywhere;
   }
+  .name-display::before { display: none; }
   .name-display:only-child { --flow-font-size: clamp(1.5rem, calc(2.5rem * var(--result-font-scale, 1)), 3.25rem); }
   .name-display :deep(.verified-result) { max-width: 100%; }
   .is-rolling .name-text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .controls-center { position: static; grid-area: controls; width: 100%; gap: 6px; }
-  .switches { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.25rem), 1fr)); }
-  .switches :deep(.fluent-tabs-list) { min-width: 0; }
-  .switches :deep(.fluent-tab) { min-width: 0; min-height: 36px; padding: 3px 4px; text-align: center; font-size: 12px; line-height: 1.15; overflow-wrap: anywhere; }
+  .controls-center {
+    position: static;
+    grid-area: controls;
+    width: 100%;
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: 8px;
+    align-items: stretch;
+  }
+  .switches { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: 6px; }
+  .switches > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .switches :deep(.fluent-tabs) { padding: 3px; }
+  .switches :deep(.fluent-tabs-list) { min-width: 0; gap: 3px; }
+  .switches :deep(.fluent-tab) { min-width: 0; min-height: 38px; padding: 2px 4px; text-align: center; font-size: 15px; line-height: 1.15; overflow-wrap: anywhere; }
   .switches :deep(.fluent-tab svg), .switches :deep(.fluent-tab-symbol) { display: none; }
-  .list-selector-bar { padding: 6px 8px; }
-  .list-selector-bar :deep(.fluent-select) { min-width: 0; }
-  .start-btn { width: 100%; margin-top: 2px; }
+  .multi-settings { grid-column: 1 / -1; min-height: 44px; padding: 4px 10px; }
+  .multi-settings .setting-label { font-size: 15px; }
+  .count-input { width: 64px; }
+  .count-input :deep(.fluent-input-wrapper) { min-height: 34px; }
+  .count-input :deep(.fluent-input) { font-size: 15px; }
+  .count-control :deep(.fluent-btn) { min-height: 34px; min-width: 34px; }
+  .filters-compact-entry, .filters-reserved { grid-column: 1 / -1; }
+  .list-selector-bar { grid-column: 1; width: 100%; min-width: 0; height: 56px; padding: 0; gap: 0; justify-content: center; background: transparent; border: 0; box-shadow: none; backdrop-filter: none; }
+  .selector-label { display: none; }
+  .list-selector-bar :deep(.fluent-select-wrapper) { flex: 1; min-width: 0; width: 100%; }
+  .list-selector-bar :deep(.fluent-select) { width: 100%; min-width: 0; min-height: 56px; padding: 4px 10px; gap: 4px; font-size: 16px; border-radius: var(--radius-lg); }
+  .list-selector-bar :deep(.select-value) { font-size: 16px; }
+  .start-btn { grid-column: 2; width: 100%; min-height: 56px; margin-top: 0; font-size: 18px; gap: 8px; }
   .roller-plugin-side-panel, .roller-plugin-below-result { position: static; width: 100%; max-width: none; }
   .roller-plugin-side-panel { grid-area: side; }
   .roller-plugin-below-result { grid-area: plugin; }
