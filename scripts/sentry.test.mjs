@@ -20,6 +20,7 @@ import {
   shouldRefreshActiveUser
 } from '../src/utils/sentryPolicy.mjs'
 import { reportError, resetErrorReporting, setErrorSink } from '../src/utils/errorReporting.js'
+import { getTelemetryNoticeKind, markTelemetryNoticeSeen, TELEMETRY_NOTICE_KEY } from '../src/utils/telemetryNotice.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => fs.readFile(path.join(root, file), 'utf8')
@@ -155,6 +156,17 @@ test('Sentry redacts current roster names from event text', () => {
   assert.equal(untouched.message, 'Li')
 })
 
+test('telemetry notice distinguishes first launch, upgrade and already seen', () => {
+  const values = new Map()
+  const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, String(value)) }
+  assert.equal(getTelemetryNoticeKind({ hasExistingData: false, storage }), 'first-run')
+  assert.equal(getTelemetryNoticeKind({ hasExistingData: true, storage }), 'upgrade')
+  markTelemetryNoticeSeen(storage)
+  assert.equal(values.get(TELEMETRY_NOTICE_KEY), '1')
+  assert.equal(getTelemetryNoticeKind({ hasExistingData: true, storage }), null)
+  assert.equal(getTelemetryNoticeKind({ storage: { getItem() { throw new Error('blocked') } } }), 'first-run')
+})
+
 test('errorReporting forwards errors to the configured sink', () => {
   resetErrorReporting()
   const seen = []
@@ -167,10 +179,12 @@ test('errorReporting forwards errors to the configured sink', () => {
 })
 
 test('Sentry startup, settings, build and workflows are wired together', async () => {
-  const [main, settingsStore, settingsView, viteConfig, deployWorkflow, releaseWorkflow, sentryModule] = await Promise.all([
+  const [main, app, settingsStore, settingsView, notice, viteConfig, deployWorkflow, releaseWorkflow, sentryModule] = await Promise.all([
     read('src/main.js'),
+    read('src/App.vue'),
     read('src/stores/settings.js'),
     read('src/views/SettingsView.vue'),
+    read('src/components/TelemetryNotice.vue'),
     read('vite.config.js'),
     read('.github/workflows/deploy-cloudflare.yml'),
     read('.github/workflows/build-release.yml'),
@@ -185,6 +199,13 @@ test('Sentry startup, settings, build and workflows are wired together', async (
 
   assert.match(settingsStore, /diagnosticsEnabled: true/)
   assert.match(settingsStore, /settings\.value\.diagnosticsEnabled = settings\.value\.diagnosticsEnabled !== false/)
+  assert.match(settingsStore, /isFreshInstall/)
+  assert.match(app, /TelemetryNotice/)
+  assert.match(app, /getTelemetryNoticeKind/)
+  assert.match(notice, /first-run/)
+  assert.match(notice, /upgrade/)
+  assert.match(notice, /markTelemetryNoticeSeen/)
+  assert.match(notice, /setDiagnosticsEnabled\(false\)/)
   assert.match(settingsView, /setDiagnosticsEnabled/)
   assert.match(settingsView, /diagnosticsEnabled !== false/)
 
@@ -200,4 +221,7 @@ test('Sentry startup, settings, build and workflows are wired together', async (
   assert.match(releaseWorkflow, /SENTRY_AUTH_TOKEN/)
   assert.match(sentryModule, /attachProps|beforeSend/)
   assert.doesNotMatch(sentryModule, /replayIntegration/)
+  assert.match(sentryModule, /dataCollection/)
+  assert.match(sentryModule, /stackFrameVariables: false/)
+  assert.doesNotMatch(sentryModule, /sendDefaultPii/)
 })

@@ -116,10 +116,18 @@ export const useSettingsStore = defineStore('settings', () => {
   const settings = ref({ ...DEFAULT_SETTINGS })
   const isLoaded = ref(false)
   const darkMode = ref(false)
+  const isFreshInstall = ref(true)
 
   async function initialize() {
     try {
       const saved = await dataBridge.load('settings')
+      let hasExistingData = Boolean(saved && typeof saved === 'object')
+      if (!hasExistingData && typeof localStorage !== 'undefined') {
+        try {
+          hasExistingData = ['settings', 'lists', 'records', 'statistics', 'points', 'prizes', 'pluginState'].some(key => Boolean(localStorage.getItem(key)))
+        } catch {}
+      }
+      isFreshInstall.value = !hasExistingData
       if (saved && typeof saved === 'object') {
         settings.value = { ...DEFAULT_SETTINGS, ...saved, ...normalizeSettingsLocale(saved) }
         settings.value.diagnosticsEnabled = settings.value.diagnosticsEnabled !== false
@@ -200,6 +208,7 @@ export const useSettingsStore = defineStore('settings', () => {
   return {
     settings,
     isLoaded,
+    isFreshInstall,
     darkMode,
     initialize,
     save,
