@@ -155,6 +155,7 @@ import { useRecordsStore } from '../../stores/records.js'
 import { usePrizesStore } from '../../stores/prizes.js'
 import { useCcicStore } from '../../stores/ccic.js'
 import { usePointsStore } from '../../stores/points.js'
+import { lessonSubject } from '../../utils/pointsMath.js'
 import { usePluginsStore } from '../../plugins/store.js'
 import { APP_VERSION, APP_VERSION_PREFIX, APP_BUILD, APP_PLATFORM, APP_NAME } from '../../utils/version.js'
 import { updateState, checkForUpdates, downloadUpdate } from '../../utils/updater.js'
@@ -201,6 +202,15 @@ const ccicStore = useCcicStore()
 const prizesStore = usePrizesStore()
 const pointsStore = usePointsStore()
 const pluginsStore = usePluginsStore()
+
+// 昔连的当前课程与今日课表科目自动并入积分科目表，之后仍可在科目管理里手动编辑。
+function syncCcicSubjects() {
+  const names = ccicStore.lessonSubjects
+  if (!pointsStore.isLoaded || !names.length) return
+  const mapped = names.map(name => lessonSubject(pointsStore.subjects, name)).filter(Boolean)
+  pointsStore.syncExternalSubjects(mapped)
+}
+watch(() => ccicStore.lessonSubjects, syncCcicSubjects)
 const globalAnimationSurfaceRef = ref(null)
 
 const lang = computed(() => settingsStore.settings.language)
@@ -911,6 +921,7 @@ onMounted(async () => {
   await prizesStore.initialize()
   await pointsStore.initialize()
   if (settingsStore.settings.ccicEnabled) void ccicStore.initialize()
+  syncCcicSubjects()
   // Web：stores 就绪后预同步 Core Worker，首抽不再付 state.sync 延迟
   void getCoreClient().warmWebState()
   const safeModeStatus = globalThis.__CYRENE_SAFE_MODE__ || { enabled: false, source: 'default', stale: false, errorCode: '', diagnostic: '' }
@@ -1334,4 +1345,6 @@ watch(() => settingsStore.settings.fontFamily, (val) => {
 .compact-nav .banner-container { top: calc(var(--compact-header-height) + env(safe-area-inset-top, 0px)); left: 0; }
 /* 手机抽屉打开时，横幅要退到内容层后面，不能挡住最上面的导航项。 */
 .compact-nav.drawer-open .banner-container { z-index: 0; }
+/* 手机端版本号移到抽屉底部和关于页，避免悬浮在主操作区。 */
+.compact-nav .version-badge { display: none; }
 </style>

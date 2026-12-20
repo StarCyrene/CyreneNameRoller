@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { dataBridge } from '../utils/dataBridge.js'
+import { reportError } from '../utils/errorReporting.js'
 import { personKey } from '../utils/cyrene-balance.js'
 import { useNamesStore } from './names.js'
 
@@ -64,6 +65,7 @@ export const useStatisticsStore = defineStore('statistics', () => {
       if (migrated) await save()
     } catch (e) {
       console.error('[statistics] initialize failed:', e)
+      reportError(e, { tags: { source: 'store_init', store: 'statistics' } })
     }
     isLoaded.value = true
   }
