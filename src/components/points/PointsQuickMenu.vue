@@ -19,57 +19,63 @@
         {{ tr('同步计入：', 'Also counts for: ') }}<span translate="no">{{ groupName }}</span>
       </p>
 
-      <div class="pqm-subjects" role="radiogroup" :aria-label="tr('科目', 'Subject')">
-        <button
+      <div class="pqm-subjects" role="group" :aria-label="tr('科目', 'Subject')">
+        <FluentButton
           v-for="subject in subjects"
           :key="subject.id"
-          type="button"
+          size="sm"
           class="pqm-subject"
-          :class="{ active: subject.id === subjectId }"
-          role="radio"
-          :aria-checked="subject.id === subjectId"
+          :variant="subject.id === subjectId ? 'primary' : 'secondary'"
+          :aria-pressed="subject.id === subjectId"
           @click="selectSubject(subject.id)"
-        >{{ subjectLabel(subject) }}</button>
+        >{{ subjectLabel(subject) }}</FluentButton>
       </div>
 
       <div class="pqm-delta">
-        <button type="button" class="pqm-step" :disabled="delta <= POINTS_DELTA_MIN" :aria-label="tr('减少一分', 'One less')" @click="step(-1)">−</button>
-        <input
+        <FluentButton variant="secondary" size="sm" icon-only class="pqm-step" :disabled="deltaNumber <= POINTS_DELTA_MIN" :aria-label="tr('减少一分', 'One less')" @click="step(-1)">
+          <FluentIcon icon="fluent:subtract-16-regular" :width="14" />
+        </FluentButton>
+        <FluentInput
           ref="deltaRef"
-          v-model.number="delta"
+          :model-value="delta"
           class="pqm-value"
           type="number"
           :min="POINTS_DELTA_MIN"
           :max="POINTS_DELTA_MAX"
           step="1"
           :aria-label="tr('加减分数量', 'Points')"
-          @blur="normalizeDelta"
-          @keydown.enter.prevent="confirm"
+          @update:model-value="onDeltaInput"
+          @enter="confirm"
         />
-        <button type="button" class="pqm-step" :disabled="delta >= POINTS_DELTA_MAX" :aria-label="tr('增加一分', 'One more')" @click="step(1)">+</button>
+        <FluentButton variant="secondary" size="sm" icon-only class="pqm-step" :disabled="deltaNumber >= POINTS_DELTA_MAX" :aria-label="tr('增加一分', 'One more')" @click="step(1)">
+          <FluentIcon icon="fluent:add-16-regular" :width="14" />
+        </FluentButton>
       </div>
 
       <div class="pqm-quick">
-        <button
+        <FluentButton
           v-for="quick in POINTS_QUICK_DELTAS"
           :key="quick"
-          type="button"
+          size="sm"
           class="pqm-quick-btn"
-          :class="{ active: delta === quick }"
+          :variant="deltaNumber === quick ? 'primary' : 'secondary'"
           @click="delta = quick"
-        >+{{ quick }}</button>
+        >+{{ quick }}</FluentButton>
       </div>
 
       <div class="pqm-lesson">
         <span class="pqm-lesson-label">{{ tr('课程标签', 'Lesson') }}</span>
-        <select v-model="lessonKey" class="pqm-lesson-select" :aria-label="tr('课程标签', 'Lesson tag')">
-          <option value="__current__">{{ currentLessonLabel }}</option>
-          <option value="__other__">{{ tr('其他', 'Other') }}</option>
-          <option v-for="option in lessonOptions" :key="option.key" :value="option.key">{{ option.label }}</option>
-        </select>
+        <FluentSelect
+          class="pqm-lesson-select"
+          :model-value="lessonKey"
+          :options="lessonSelectOptions"
+          width="100%"
+          :aria-label="tr('课程标签', 'Lesson tag')"
+          @update:model-value="lessonKey = $event"
+        />
       </div>
 
-      <FluentButton variant="primary" class="pqm-confirm" :disabled="!delta" @click="confirm">
+      <FluentButton variant="primary" class="pqm-confirm" :disabled="!deltaNumber" @click="confirm">
         {{ tr('确认', 'Confirm') }}
       </FluentButton>
     </div>
@@ -164,6 +170,13 @@ const lessonOptions = computed(() => {
   return options
 })
 
+// 课节下拉：当前课 + 其他 + 今日课表，全部走 FluentSelect 的 options。
+const lessonSelectOptions = computed(() => [
+  { value: '__current__', label: currentLessonLabel.value },
+  { value: '__other__', label: tr('其他', 'Other') },
+  ...lessonOptions.value
+])
+
 function subjectLabel(subject) {
   return lang.value === 'en' && subject.enName ? subject.enName : subject.name
 }
@@ -187,12 +200,14 @@ function selectSubject(id) {
   storeSubject(id)
 }
 
+const deltaNumber = computed(() => clampDelta(delta.value))
+
 function step(offset) {
   delta.value = clampDelta((Number(delta.value) || 0) + offset)
 }
 
-function normalizeDelta() {
-  delta.value = clampDelta(delta.value)
+function onDeltaInput(value) {
+  delta.value = value
 }
 
 async function place() {
@@ -283,7 +298,7 @@ watch(open, async isOpen => {
     attach()
     await place()
     panelRef.value?.focus()
-    if (deltaRef.value) deltaRef.value.select?.()
+    deltaRef.value?.focus?.()
   } else {
     detach()
   }
@@ -433,19 +448,7 @@ async function confirm() {
   scrollbar-width: thin;
 }
 
-.pqm-subject {
-  flex-shrink: 0;
-  padding: 5px 10px;
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.pqm-subject:hover { background: var(--bg-hover); color: var(--text-primary); }
-.pqm-subject.active { border-color: var(--accent); background: var(--bg-hover); color: var(--accent); font-weight: 600; }
+.pqm-subject { flex-shrink: 0; }
 
 .pqm-delta {
   display: flex;
@@ -453,54 +456,17 @@ async function confirm() {
   gap: 8px;
 }
 
-.pqm-step {
-  width: 34px;
-  height: 34px;
-  flex-shrink: 0;
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
-  color: var(--text-primary);
-  font-size: 18px;
-  line-height: 1;
-  cursor: pointer;
-}
+.pqm-step { flex: none; }
 
-.pqm-step:hover:not(:disabled) { background: var(--bg-hover); }
-.pqm-step:disabled { opacity: .4; cursor: default; }
-
-.pqm-value {
-  min-width: 0;
-  flex: 1;
-  height: 34px;
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
-  color: var(--text-primary);
-  font-size: 16px;
-  font-weight: 700;
-  text-align: center;
-}
+.pqm-value { flex: 1; min-width: 0; }
+.pqm-value :deep(.fluent-input) { text-align: center; font-size: 16px; font-weight: 700; }
 
 .pqm-quick { display: flex; gap: 6px; }
 .pqm-lesson { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 .pqm-lesson-label { font-size: 12px; color: var(--text-muted); flex: none; }
-.pqm-lesson-select { flex: 1; min-width: 0; padding: 5px 8px; font-size: 12px; color: var(--text-primary); background: var(--surface-2, rgba(255,255,255,0.06)); border: 1px solid var(--border-subtle, rgba(255,255,255,0.12)); border-radius: 6px; }
-.pqm-lesson-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pqm-lesson-select { flex: 1; min-width: 0; }
 
-.pqm-quick-btn {
-  flex: 1;
-  padding: 6px 0;
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.pqm-quick-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
-.pqm-quick-btn.active { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.pqm-quick-btn { flex: 1; min-width: 0; padding-inline: 6px; }
 
 .pqm-confirm { width: 100%; justify-content: center; }
 

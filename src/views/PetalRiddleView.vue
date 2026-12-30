@@ -92,6 +92,7 @@ import { dataBridge } from '../utils/dataBridge.js'
 import { normalizeCyreneBalanceSettings } from '../utils/cyrene-balance.js'
 import { createPetalRiddle, matchesPetalGuess, nextPetal } from '../utils/petalRiddle.mjs'
 import VerifiedResult from '../components/roller/VerifiedResult.vue'
+import { announceDrawResult } from '../plugins/coreDraw.js'
 
 const names = useNamesStore()
 const settings = useSettingsStore()
@@ -190,6 +191,9 @@ function finish(correct) {
   const draw = receipt.value
   plugins.dispatchEvent('roller:item-result', { ...draw, index: 0, result: draw.results[0] })
   plugins.dispatchEvent('roller:result', draw)
+  // 开笺时已经记过一次点名；CCIC 通知等谜底揭晓再发，免得提前剧透。
+  const revealName = draw?.results?.[0]?.name || ''
+  if (revealName) void announceDrawResult([revealName])
 }
 </script>
 
@@ -213,7 +217,7 @@ function finish(correct) {
 .flower-note::before { content: ''; position: absolute; inset: 7px; pointer-events: none; border: 1px solid var(--rule); }
 .postmark { display: flex; align-items: center; gap: 6px; z-index: 1; align-self: flex-end; color: var(--rose); font: 600 11px/1.3 var(--font-ui); letter-spacing: .07em; }
 .postmark i { border-block: 1px solid var(--rule); width: 23px; height: 4px; }
-.postmark b { padding: 4px 6px; border: 1px dotted var(--rose); border-radius: 50%; font: italic 15px/1.1 Georgia, serif; }
+.postmark b { padding: 4px 6px; border: 1px dotted var(--rose); border-radius: 50%; font: italic 15px/1.1 var(--font-display); }
 .botanical { pointer-events: none; position: absolute; bottom: -6%; left: -3%; width: 38%; max-height: 68%; color: color-mix(in srgb, #66886b 70%, var(--text-secondary)); opacity: .53; }
 .ink-flower :is(path, ellipse) { stroke: var(--rose); stroke-width: .8; fill: color-mix(in srgb, var(--accent-light) 50%, var(--paper)); }
 .ink-flower circle { fill: var(--rose); }
@@ -222,17 +226,17 @@ function finish(correct) {
 .sealed-letter > :is(rect, path) { stroke: currentColor; stroke-width: 1.3; }
 .sealed-letter rect { fill: var(--paper); }
 .note-center p, .note-to { font-size: 13px; color: var(--text-secondary); }
-.note-title { font: 600 clamp(20px, 3.1cqi, 42px)/1.35 Georgia, 'Noto Serif SC', 'SimSun', serif; }
-.recipient { color: transparent; font-size: clamp(34px, 6.4cqi, 92px); max-width: 100%; }
+.note-title { font: 600 clamp(20px, 3.1cqi, 42px)/1.35 var(--font-display); }
+.recipient { color: transparent; font-size: calc(clamp(34px, 6.4cqi, 92px) * var(--name-font-factor, 1)); max-width: 100%; }
 .note-foot { z-index: 1; align-self: flex-end; max-width: 88%; overflow-wrap: anywhere; font-size: 11px; color: var(--text-secondary); }
 .letter-tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; width: 100%; }
-.letter-tile { display: grid; place-items: center; width: clamp(32px, 4.1cqi, 52px); height: clamp(39px, 4.7cqi, 61px); background: var(--paper); color: var(--ink); border: 1px solid var(--rule); border-bottom: 2px solid var(--rose); border-radius: 4px; font: 600 clamp(20px, 2.35cqi, 29px)/1.2 Georgia, 'SimSun', serif; }
+.letter-tile { display: grid; place-items: center; width: clamp(32px, 4.1cqi, 52px); height: clamp(39px, 4.7cqi, 61px); background: var(--paper); color: var(--ink); border: 1px solid var(--rule); border-bottom: 2px solid var(--rose); border-radius: 4px; font: 600 clamp(20px, 2.35cqi, 29px)/1.2 var(--font-display); }
 .letter-space { width: 6px; }
 button.letter-tile:not(:disabled) { cursor: pointer; }
 .petal { display: block; width: 14px; height: 20px; border-radius: 80% 14% 75% 24%; transform: rotate(18deg); background: linear-gradient(135deg, var(--accent-light), var(--rose)); opacity: .84; }
 .riddle-desk { display: grid; align-self: center; min-width: 0; gap: 16px; color: var(--ink); background: var(--bg-card); border: 1px solid var(--rule); border-radius: var(--radius-xl); padding: clamp(16px, 2.2cqi, 30px); }
 .desk-kicker { display: inline-block; margin-bottom: 6px; font-size: 12px; font-weight: 650; color: var(--rose); }
-.riddle-desk h1 { font: 650 clamp(26px, 3.5vw, 38px)/1.2 Georgia, 'Noto Serif SC', 'SimSun', serif; }
+.riddle-desk h1 { font: 650 clamp(26px, 3.5vw, 38px)/1.2 var(--font-display); }
 .riddle-desk header p { margin-top: 10px; }
 .riddle-desk header p, .record-note, .game-status { color: var(--text-secondary); line-height: 1.65; font-size: 14px; }
 .list-row, .guess-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; font: 600 13px var(--font-ui); }

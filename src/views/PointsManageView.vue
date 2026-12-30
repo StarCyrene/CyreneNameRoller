@@ -27,7 +27,7 @@
         <div v-if="!people.length" class="empty-state">{{ tr('这份名单还没有人。', 'This list has no names yet.') }}</div>
         <div v-else class="people-table">
           <div class="people-row people-head" aria-hidden="true">
-            <span class="cell-check"><input type="checkbox" :checked="allSelected" :aria-label="tr('全选', 'Select all')" @change="toggleAll($event.target.checked)" /></span>
+            <span class="cell-check"><FluentCheckBox :model-value="allSelected" :indeterminate="someSelected" :aria-label="tr('全选', 'Select all')" @update:model-value="checked => toggleAll(Boolean(checked))" /></span>
             <span>{{ tr('姓名', 'Name') }}</span>
             <span>{{ tr('小组', 'Team') }}</span>
             <span class="align-end">{{ tr('学科分', 'Subject') }}</span>
@@ -35,7 +35,7 @@
             <span class="align-end">{{ tr('调整', 'Adjust') }}</span>
           </div>
           <div v-for="person in people" :key="person.id" class="people-row">
-            <span class="cell-check"><input type="checkbox" :checked="selected.has(person.id)" :aria-label="person.cn" @change="toggle(person.id, $event.target.checked)" /></span>
+            <span class="cell-check"><FluentCheckBox :model-value="selected.has(person.id)" :aria-label="person.cn" @update:model-value="checked => toggle(person.id, Boolean(checked))" /></span>
             <span class="cell-name" translate="no">{{ displayName(person) }}</span>
             <span class="cell-team">{{ groupName(person.groupId) }}</span>
             <span class="align-end cell-subject">{{ subjectScore(person.id) }}</span>
@@ -106,7 +106,7 @@
           <div v-if="!activeGroups.length" class="empty-state">{{ tr('这张分组表还没有小组。', 'This group sheet has no teams yet.') }}</div>
           <div v-else class="group-rows">
             <label v-for="group in activeGroups" :key="group.id" class="group-row">
-              <input type="checkbox" :checked="groupSelected.has(group.id)" @change="toggleGroup(group.id, $event.target.checked)" />
+              <FluentCheckBox :model-value="groupSelected.has(group.id)" @update:model-value="checked => toggleGroup(group.id, Boolean(checked))" />
               <span class="group-row-name" translate="no">{{ group.name }}</span>
               <span class="group-row-score">{{ pointsStore.groupScore(listId, activeGroupSetId, group.id, subjectId) }}</span>
             </label>
@@ -202,6 +202,7 @@ const activeSet = computed(() => (namesStore.currentList.groupSets || []).find(s
 const activeGroups = computed(() => namesStore.currentList.groups || [])
 const groupMap = computed(() => new Map((namesStore.currentList.groups || []).map(group => [group.id, group])))
 const allSelected = computed(() => people.value.length > 0 && people.value.every(person => selected.value.has(person.id)))
+const someSelected = computed(() => selected.value.size > 0 && !allSelected.value)
 
 const resetTitle = computed(() => {
   if (resetTarget.value === 'all') return tr('重置全部积分', 'Reset all points')
