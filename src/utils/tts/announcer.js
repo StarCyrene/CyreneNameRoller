@@ -16,6 +16,15 @@ export function installTtsAnnouncer() {
   })
 
   onPluginEvent('roller:result', event => {
+    announceResult(event)
+  })
+
+  // 翻牌点名用的是 card:result，结果同样在翻牌揭晓时才发出。
+  onPluginEvent('card:result', event => {
+    announceResult(event)
+  })
+
+  function announceResult(event) {
     const settings = settingsStore.settings
     if (!settings.ttsEnabled) return
     const results = event?.payload?.results
@@ -26,5 +35,5 @@ export function installTtsAnnouncer() {
     const segments = buildAnnouncementSegments(settings.ttsTemplate, names)
     if (!segments.length) return
     ttsService.speakSequence(segments, settings)
-  })
+  }
 }
