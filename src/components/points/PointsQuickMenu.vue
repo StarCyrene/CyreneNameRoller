@@ -19,16 +19,16 @@
         {{ tr('同步计入：', 'Also counts for: ') }}<span translate="no">{{ groupName }}</span>
       </p>
 
-      <div class="pqm-subjects" role="group" :aria-label="tr('科目', 'Subject')">
-        <FluentButton
-          v-for="subject in subjects"
-          :key="subject.id"
-          size="sm"
-          class="pqm-subject"
-          :variant="subject.id === subjectId ? 'primary' : 'secondary'"
-          :aria-pressed="subject.id === subjectId"
-          @click="selectSubject(subject.id)"
-        >{{ subjectLabel(subject) }}</FluentButton>
+      <div class="pqm-subject-select">
+        <span class="pqm-subject-label">{{ tr('科目', 'Subject') }}</span>
+        <FluentSelect
+          class="pqm-select"
+          :model-value="subjectId"
+          :options="subjectSelectOptions"
+          width="100%"
+          :aria-label="tr('科目', 'Subject')"
+          @update:model-value="selectSubject"
+        />
       </div>
 
       <div class="pqm-delta">
@@ -63,18 +63,6 @@
         >+{{ quick }}</FluentButton>
       </div>
 
-      <div class="pqm-lesson">
-        <span class="pqm-lesson-label">{{ tr('课程标签', 'Lesson') }}</span>
-        <FluentSelect
-          class="pqm-lesson-select"
-          :model-value="lessonKey"
-          :options="lessonSelectOptions"
-          width="100%"
-          :aria-label="tr('课程标签', 'Lesson tag')"
-          @update:model-value="lessonKey = $event"
-        />
-      </div>
-
       <FluentButton variant="primary" class="pqm-confirm" :disabled="!deltaNumber" @click="confirm">
         {{ tr('确认', 'Confirm') }}
       </FluentButton>
@@ -93,6 +81,7 @@ import {
   POINTS_DELTA_MIN,
   POINTS_QUICK_DELTAS,
   clampDelta,
+  lessonSubject,
   sourceForRouteName,
   signedScore
 } from '../../utils/pointsMath.js'
@@ -112,8 +101,6 @@ const panelRef = ref(null)
 const deltaRef = ref(null)
 const delta = ref(1)
 const subjectId = ref('')
-const lessonKey = ref('__current__')
-const todayLessons = ref([])
 const position = ref({ left: 0, top: 0 })
 const placement = ref('right')
 const popKey = ref(0)
@@ -148,37 +135,35 @@ const totalScore = computed(() => {
 })
 const totalTone = computed(() => (totalScore.value > 0 ? 'positive' : totalScore.value < 0 ? 'negative' : ''))
 const headline = computed(() => tr('加分', 'Add points'))
-const currentSnapshot = computed(() => readLessonSnapshot())
-const currentLessonLabel = computed(() => {
-  const lesson = currentSnapshot.value
-  if (!lesson) return tr('其他（当前无课程）', 'Other (no lesson)')
-  return lesson.index ? `${lesson.subject} · ${tr(`第${lesson.index}节`, `#${lesson.index}`)}` : lesson.subject
+// 读取课程快照时顺带依赖 ccicStore.lesson，课程变化后默认科目才会跟着更新。
+const currentSnapshot = computed(() => {
+  void ccicStore.lesson
+  return readLessonSnapshot()
 })
-// 今日课表去重后作为可选项，方便把课间补录的分数挂回某一节。
-const lessonOptions = computed(() => {
-  const seen = new Set()
-  const options = []
-  for (const lesson of todayLessons.value) {
-    const subject = String(lesson?.subject || '').trim()
-    if (!subject) continue
-    const index = Number(lesson?.index) || 0
-    const key = `${subject}|${index}`
-    if (seen.has(key)) continue
-    seen.add(key)
-    options.push({ key, label: index ? `${subject} · ${tr(`第${index}节`, `#${index}`)}` : subject })
-  }
-  return options
+const currentLessonSubjectId = computed(() => {
+  const current = currentSnapshot.value
+  if (!current) return ''
+  return lessonSubject(subjects.value, current.subject)?.id || ''
 })
-
-// 课节下拉：当前课 + 其他 + 今日课表，全部走 FluentSelect 的 options。
-const lessonSelectOptions = computed(() => [
-  { value: '__current__', label: currentLessonLabel.value },
-  { value: '__other__', label: tr('其他', 'Other') },
-  ...lessonOptions.value
-])
 
 function subjectLabel(subject) {
   return lang.value === 'en' && subject.enName ? subject.enName : subject.name
+}
+
+const subjectSelectOptions = computed(() => subjects.value.map(subject => ({ value: subject.id, label: subjectLabel(subject) })))
+
+function selectSubject(id) {
+  subjectId.value = id
+  storeSubject(id)
+}
+
+// 打开菜单时优先落在当前课程对应的科目，其次沿用上次选过的科目。
+function defaultSubjectId() {
+  const currentId = currentLessonSubjectId.value
+  if (currentId && subjects.value.some(subject => subject.id === currentId)) return currentId
+  const stored = loadStoredSubject()
+  if (subjects.value.some(subject => subject.id === stored)) return stored
+  return subjects.value[0]?.id || ''
 }
 
 function loadStoredSubject() {
@@ -193,11 +178,6 @@ function storeSubject(id) {
   try {
     localStorage.setItem(SUBJECT_STORAGE_KEY, id)
   } catch {}
-}
-
-function selectSubject(id) {
-  subjectId.value = id
-  storeSubject(id)
 }
 
 const deltaNumber = computed(() => clampDelta(delta.value))
@@ -288,17 +268,19 @@ watch(open, async isOpen => {
   if (isOpen) {
     popKey.value += 1
     delta.value = 1
-    lessonKey.value = '__current__'
-    void ccicStore.fetchTodayLessons().then(list => { todayLessons.value = list })
-    const stored = loadStoredSubject()
-    const available = subjects.value
-    subjectId.value = available.some(subject => subject.id === stored)
-      ? stored
-      : available[0]?.id || ''
+    await pointsStore.initialize()
+    // 当前课程的科目若还没进积分科目表，先按同名补进来再默认选中。
+    const current = readLessonSnapshot()
+    if (current) {
+      const matched = lessonSubject(pointsStore.subjects, current.subject)
+      if (matched) pointsStore.syncExternalSubjects([matched])
+    }
+    subjectId.value = defaultSubjectId()
+    void ccicStore.fetchTodayLessons()
     attach()
     await place()
-    panelRef.value?.focus()
-    deltaRef.value?.focus?.()
+    // 只聚焦面板本身，不聚焦分值输入框，避免手机端一打开菜单就弹出键盘。
+    panelRef.value?.focus({ preventScroll: true })
   } else {
     detach()
   }
@@ -315,29 +297,26 @@ async function confirm() {
   const amount = clampDelta(delta.value)
   if (!amount) return
   await pointsStore.initialize()
-  if (!subjectId.value) return
+  const subject = subjects.value.find(item => item.id === subjectId.value)
+  if (!subject) return
+  storeSubject(subject.id)
   const groupSetId = activeSet.value?.id || ''
-  // __current__ 交给 addEntry 自动取当前课程；__other__ 归属「其他」；其余按选中的那节课。
-  let lesson
-  if (lessonKey.value === '__other__') {
-    lesson = null
-  } else if (lessonKey.value !== '__current__') {
-    const [subject, index] = lessonKey.value.split('|')
-    lesson = { subject, index: Number(index) || 0, at: Date.now(), edited: true }
-  }
+  // 选中的科目就是当前课程的科目时，自动带上当前课节；否则归到「其他」。
+  const current = readLessonSnapshot()
+  const matchedCurrent = current ? lessonSubject(subjects.value, current.subject) : null
+  const lesson = matchedCurrent?.id === subject.id ? undefined : null
   const entry = pointsStore.addEntry({
     listId: listId.value,
     personId: target.value.kind === 'person' ? target.value.id : '',
     groupId: targetGroupId.value,
     groupSetId,
-    subjectId: subjectId.value,
+    subjectId: subject.id,
     delta: amount,
     source: sourceForRouteName(route.name),
     lesson
   })
   if (!entry) return
-  const subject = pointsStore.subjects.find(item => item.id === subjectId.value)
-  const subjectName = subject ? subjectLabel(subject) : ''
+  const subjectName = subjectLabel(subject)
   const syncPart = target.value.kind === 'person' && groupName.value
     ? ` · ${groupName.value} ${tr('同步', 'synced')} ${signedScore(amount)}`
     : ''
@@ -440,15 +419,9 @@ async function confirm() {
   overflow-wrap: anywhere;
 }
 
-.pqm-subjects {
-  display: flex;
-  gap: 6px;
-  padding-bottom: 2px;
-  overflow-x: auto;
-  scrollbar-width: thin;
-}
-
-.pqm-subject { flex-shrink: 0; }
+.pqm-subject-select { display: flex; align-items: center; gap: 8px; }
+.pqm-subject-label { flex: none; color: var(--text-muted); font-size: 12px; }
+.pqm-select { flex: 1; min-width: 0; }
 
 .pqm-delta {
   display: flex;
@@ -462,9 +435,6 @@ async function confirm() {
 .pqm-value :deep(.fluent-input) { text-align: center; font-size: 16px; font-weight: 700; }
 
 .pqm-quick { display: flex; gap: 6px; }
-.pqm-lesson { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
-.pqm-lesson-label { font-size: 12px; color: var(--text-muted); flex: none; }
-.pqm-lesson-select { flex: 1; min-width: 0; }
 
 .pqm-quick-btn { flex: 1; min-width: 0; padding-inline: 6px; }
 

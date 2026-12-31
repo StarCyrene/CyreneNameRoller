@@ -11,7 +11,7 @@
       </div>
 
       <h2 class="app-name">{{ APP_NAME }}</h2>
-      <p class="app-version">{{ APP_VERSION }}</p>
+      <p class="app-version">{{ APP_VERSION_PREFIX }}{{ APP_VERSION }} · build:{{ APP_BUILD }} · {{ APP_PLATFORM }}</p>
       <p class="app-desc">{{ lang === 'en' ? 'A random name picker with Fluent Design' : '一个采用 Fluent Design 的随机点名器' }}</p>
 
 <div class="about-divider" />
@@ -117,7 +117,7 @@ import { computed, inject } from 'vue'
 import { useRouter } from 'vue-router'
 import { useSettingsStore } from '../stores/settings.js'
 import { t } from '../utils/i18n.js'
-import { APP_VERSION, APP_NAME } from '../utils/version.js'
+import { APP_VERSION, APP_VERSION_PREFIX, APP_BUILD, APP_PLATFORM, APP_NAME } from '../utils/version.js'
 import { openExternal } from '../utils/openExternal.js'
 import { pointerEffectsKey } from '../composables/usePointerEffects.js'
 import swarmLicense from '../../packages/swarm-cursors-vue/LICENSE?raw'

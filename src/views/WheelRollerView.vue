@@ -219,7 +219,10 @@ function stopInertia() {
   inertiaFrame = 0
 }
 
-/** 松手后的惯性：按最近 120ms 的角速度继续转，慢慢衰减到停。 */
+// 松手后按时间衰减：时间常数越大，转得越久；阈值越小，收尾越柔和。
+const INERTIA_TIME_CONSTANT = 750
+const INERTIA_STOP_SPEED = 0.008
+/** 松手后的惯性：按最近 120ms 的角速度继续转，按真实帧间隔慢慢衰减到停。 */
 function startInertia(velocity) {
   stopInertia()
   let speed = velocity
@@ -228,11 +231,15 @@ function startInertia(velocity) {
     previewSector.value = wheelSectorAt(sectors.value, rotation.value)
     return
   }
-  const step = () => {
-    rotation.value += speed * 16
-    speed *= 0.94
+  let lastTime = performance.now()
+  const step = now => {
+    // 切到后台再回来时限制单帧跨度，避免转盘突然跳一大段。
+    const delta = Math.min(Math.max(now - lastTime, 0), 50)
+    lastTime = now
+    rotation.value += speed * delta
+    speed *= Math.exp(-delta / INERTIA_TIME_CONSTANT)
     previewSector.value = wheelSectorAt(sectors.value, rotation.value)
-    if (Math.abs(speed) < 0.02) {
+    if (Math.abs(speed) < INERTIA_STOP_SPEED) {
       inertiaFrame = 0
       rotation.value = wheelHeading(rotation.value)
       previewSector.value = wheelSectorAt(sectors.value, rotation.value)
@@ -438,8 +445,10 @@ async function spin() {
   background: var(--bg-card);
 }
 .wheel-panel h1 { margin: 0; color: var(--text-primary); font: 700 clamp(26px, 3.1cqw, 40px)/1.2 var(--font-display); overflow-wrap: anywhere; }
-.wheel-field { margin: 0; padding: 0; border: 0; display: grid; gap: 8px; min-width: 0; font-size: 13px; color: var(--text-secondary); }
+.wheel-field { margin: 0; padding: 0; border: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; font-size: 13px; color: var(--text-secondary); }
 .wheel-field legend { padding: 0; margin: 0 0 8px; }
+.wheel-field :deep(.fluent-select-wrapper) { display: block; width: 100%; min-width: 0; }
+.wheel-field :deep(.fluent-select) { width: 100%; min-width: 0; max-width: 100%; }
 .wheel-filters { display: flex; flex-wrap: wrap; gap: 5px; }
 .wheel-filters label { position: relative; padding: 5px 12px; cursor: pointer; background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: var(--radius-full); }
 .wheel-filters label.selected { color: var(--text-primary); border-color: var(--accent); background: var(--wheel-b); }

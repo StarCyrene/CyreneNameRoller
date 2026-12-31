@@ -4,11 +4,11 @@
       <div ref="stripShell" class="tool-strip-shell" :class="{ 'has-overflow': overflow }">
         <button v-if="overflow" type="button" class="strip-arrow strip-back" :disabled="!canScrollBack"
           :aria-label="lang === 'en' ? 'Show previous tools' : '查看前面的工具'" aria-controls="roller-tool-picker" @mousedown.prevent @click="pageTools(-1)">
-          <FluentIcon icon="chevron-left-16-regular" :width="16" />
+          <FluentIcon icon="chevron-left-16-regular" :width="18" />
         </button>
         <button v-if="overflow" type="button" class="strip-arrow strip-next" :disabled="!canScrollNext"
           :aria-label="lang === 'en' ? 'Show more tools' : '查看更多工具'" aria-controls="roller-tool-picker" @mousedown.prevent @click="pageTools(1)">
-          <FluentIcon icon="chevron-right-16-regular" :width="16" />
+          <FluentIcon icon="chevron-right-16-regular" :width="18" />
         </button>
         <div id="roller-tool-picker" ref="pivot" class="tool-pivot" role="tablist" :aria-label="toolLabel" @keydown="onTabKey" @scroll.passive="updateScrollEdges">
           <div ref="stripItems" class="tool-items" role="presentation">
@@ -20,7 +20,7 @@
             :tabindex="route.name === tool.name ? 0 : -1"
             @keydown.space.prevent="$event.currentTarget.click()"
           >
-            <FluentIcon :icon="tool.icon" :width="17" aria-hidden="true" />
+            <FluentIcon :icon="tool.icon" :width="20" aria-hidden="true" />
             <span>{{ (compactLabels ? tool.compact : tool.label)[lang] }}</span>
           </RouterLink>
           </div>
@@ -72,8 +72,8 @@ const englishMode = computed(() => (route.name === 'Roller' ? uriEnglishMode.val
 // 开启"外语课自动切换"后，这个开关的语义就是"抽取外语名"。
 const englishModeLabel = computed(() => {
   const foreign = settings.settings.ccicForeignModeEnabled !== false
-  if (lang.value === 'en') return foreign ? 'Pick foreign name' : 'English Mode'
-  return foreign ? '抽取外语名' : 'English Mode'
+  if (lang.value === 'en') return foreign ? 'Foreign' : 'English'
+  return foreign ? '外语名' : 'English'
 })
 const englishControlVisible = computed(() => plugins.componentOverrideState('roller.filter.english-mode').visibility !== 'hidden')
 watch(() => route.name, () => { uriEnglishMode.value = null }, { flush: 'sync' })
@@ -314,5 +314,16 @@ function onTabKey(event) {
   .tool-footer-meta { flex: 0 1 auto; }
   .english-mode-toggle { white-space: nowrap; }
   .tool-version-host { display: none; }
+}
+@media (orientation: portrait) and (max-width: 767px) {
+  .tool-bar { padding-top: 4px; gap: 6px; }
+  .tool-tab { min-height: 52px; padding: 6px 12px 8px; gap: 6px; font-size: 15px; }
+  .tool-strip-shell.has-overflow .tool-tab { padding-bottom: 8px; }
+  .tool-strip-shell.has-overflow .tool-tab[aria-selected="true"]::after { bottom: 8px; }
+  .english-mode-toggle { min-height: 52px; padding-inline: 8px; }
+  .english-mode-toggle :deep(.toggle-label) { font-size: 15px; }
+  .english-mode-toggle :deep(.toggle-track) { width: 46px; height: 24px; }
+  .english-mode-toggle :deep(.toggle-thumb) { width: 19px; height: 19px; }
+  .english-mode-toggle.checked :deep(.toggle-thumb) { transform: translate(23px) translateY(-50%); }
 }
 </style>

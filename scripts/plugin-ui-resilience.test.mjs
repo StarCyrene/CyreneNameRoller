@@ -42,7 +42,7 @@ test('roller balance status clears the title on narrow layouts', async () => {
   assert.match(roller, /getComputedStyle\(view\)\.getPropertyValue\('--roller-flow-layout'\)\.trim\(\) === '1'/)
   assert.match(roller, new RegExp(`${flowMedia.source}[\\s\\S]*?\\.roller-heading \\{[^}]*grid-area: heading;`))
   assert.match(roller, new RegExp(`${flowMedia.source}[\\s\\S]*?\\.balance-status \\{[^}]*position: static;`))
-  assert.match(roller, new RegExp(`${flowMedia.source}[\\s\\S]*?\\.display-container \\{[^}]*grid-area: stage;[^}]*overflow: auto;`))
+  assert.match(roller, new RegExp(`${flowMedia.source}[\\s\\S]*?\\.display-container \\{[^}]*grid-area: stage;[^}]*overflow:\\s*(?:hidden\\s+)?auto;`))
 })
 
 test('Web overlays keep their own fixed positions and Toasts stack from the top', async () => {
