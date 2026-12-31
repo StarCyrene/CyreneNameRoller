@@ -11,16 +11,8 @@ let sensitiveValueProvider = null
 function normalizeError(value) {
   if (value instanceof Error) return value
   if (typeof value === 'string') return new Error(value)
-  if (value && typeof value === 'object') {
-    const message = typeof value.message === 'string' ? value.message : ''
-    if (message) return new Error(message)
-    try {
-      return new Error(JSON.stringify(value))
-    } catch {
-      return new Error(String(value))
-    }
-  }
-  return new Error(String(value))
+  // Reject 的对象可能就是整份名单或设置，不能把它序列化成错误文本。
+  return new Error('Non-Error rejection')
 }
 
 function handleWindowError(event) {
@@ -33,7 +25,7 @@ function handleWindowError(event) {
 
 function handleUnhandledRejection(event) {
   if (!buffering) return
-  pushEarlyError(normalizeError(event?.reason), { tags: { source: 'unhandled_rejection' } })
+  pushEarlyError(event?.reason, { tags: { source: 'unhandled_rejection' } })
 }
 
 function pushEarlyError(error, context = {}) {

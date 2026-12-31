@@ -190,6 +190,8 @@ function sanitizeFrames(stacktrace) {
     frames: stacktrace.frames.map(frame => {
       if (!frame || typeof frame !== 'object') return frame
       const next = { ...frame }
+      if (typeof next.filename === 'string') next.filename = scrubUrl(next.filename)
+      if (typeof next.abs_path === 'string') next.abs_path = scrubUrl(next.abs_path)
       delete next.vars
       delete next.context_line
       delete next.pre_context
@@ -207,6 +209,10 @@ function sanitizeException(exception) {
       if (!value || typeof value !== 'object') return value
       const next = { ...value }
       delete next.raw_value
+      if (next.mechanism?.data) {
+        next.mechanism = { ...next.mechanism }
+        delete next.mechanism.data
+      }
       if (typeof next.value === 'string') next.value = scrubText(next.value)
       if (next.stacktrace) next.stacktrace = sanitizeFrames(next.stacktrace)
       return next

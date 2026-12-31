@@ -28,7 +28,9 @@ const isFloatingRoute = computed(() => route.path === '/floating')
 const initialSplash = !isFloatingRoute.value && settingsStore.settings.disableSplash !== true
 const showSplash = ref(initialSplash)
 const splashPlayed = ref(initialSplash)
-const noticeKind = ref(getTelemetryNoticeKind({ hasExistingData: !settingsStore.isFreshInstall }))
+const noticeKind = ref(settingsStore.settings.diagnosticsEnabled
+  ? getTelemetryNoticeKind({ hasExistingData: !settingsStore.isFreshInstall })
+  : null)
 let unlistenMainShown
 let unlistenUriOpen
 

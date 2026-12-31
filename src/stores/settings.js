@@ -112,15 +112,25 @@ const DEFAULT_SETTINGS = {
   ttsOpenaiInstructions: ''
 }
 
+function validateSettings(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)
+    || ('diagnosticsEnabled' in value && typeof value.diagnosticsEnabled !== 'boolean')) {
+    throw new Error('Invalid settings record')
+  }
+}
+
 export const useSettingsStore = defineStore('settings', () => {
   const settings = ref({ ...DEFAULT_SETTINGS })
   const isLoaded = ref(false)
   const darkMode = ref(false)
   const isFreshInstall = ref(true)
+  let loadFailed = false
 
   async function initialize() {
     try {
-      const saved = await dataBridge.load('settings')
+      const saved = await dataBridge.load('settings', { strict: true, validate: validateSettings })
+      if (loadFailed && saved == null) settings.value = { ...DEFAULT_SETTINGS }
+      loadFailed = false
       let hasExistingData = Boolean(saved && typeof saved === 'object')
       if (!hasExistingData && typeof localStorage !== 'undefined') {
         try {
@@ -152,6 +162,8 @@ export const useSettingsStore = defineStore('settings', () => {
         }
       }
     } catch (e) {
+      loadFailed = true
+      settings.value.diagnosticsEnabled = false
       console.error('[settings] initialize failed:', e)
       reportError(e, { tags: { source: 'store_init', store: 'settings' } })
     }
@@ -162,6 +174,8 @@ export const useSettingsStore = defineStore('settings', () => {
   }
 
   async function save() {
+    // 读取失败时先保留原记录，避免后续自动保存用默认设置覆盖它。
+    if (loadFailed) return
     settings.value.darkMode = darkMode.value
     await dataBridge.save('settings', settings.value)
   }

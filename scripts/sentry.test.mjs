@@ -19,7 +19,7 @@ import {
   scrubUrl,
   shouldRefreshActiveUser
 } from '../src/utils/sentryPolicy.mjs'
-import { reportError, resetErrorReporting, setErrorSink } from '../src/utils/errorReporting.js'
+import { installEarlyErrorBuffer, reportError, resetErrorReporting, setErrorSink, takeEarlyErrors } from '../src/utils/errorReporting.js'
 import { getTelemetryNoticeKind, markTelemetryNoticeSeen, TELEMETRY_NOTICE_KEY } from '../src/utils/telemetryNotice.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -176,6 +176,47 @@ test('errorReporting forwards errors to the configured sink', () => {
   resetErrorReporting()
   reportError('dropped')
   assert.equal(seen.length, 1)
+})
+
+test('plain rejection objects stay out of startup and runtime diagnostics', t => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'window')
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: new EventTarget() })
+  t.after(() => {
+    resetErrorReporting()
+    if (previous) Object.defineProperty(globalThis, 'window', previous)
+    else delete globalThis.window
+  })
+  installEarlyErrorBuffer()
+  const reason = { roster: ['fixture-only'], toJSON() { throw new Error('must not serialize') } }
+  window.dispatchEvent(Object.assign(new Event('unhandledrejection'), { reason }))
+  const [early] = takeEarlyErrors()
+  assert.equal(early.error.message, 'Non-Error rejection')
+  const messages = []
+  setErrorSink(error => messages.push(error.message))
+  reportError({ message: 'fixture-only', settings: {} })
+  reportError(new Error('expected error'))
+  assert.deepEqual(messages, ['Non-Error rejection', 'expected error'])
+})
+
+test('stack frames and exception metadata do not expose query or rejection data', () => {
+  const frame = { filename: '/app.js?name=fixture', abs_path: '/app.js#fixture', lineno: 4 }
+  const mechanism = { type: 'onunhandledrejection', data: { list: ['fixture'] } }
+  const event = sanitizeSentryEvent({ exception: { values: [{ mechanism, stacktrace: { frames: [frame] } }] } })
+  const [item] = event.exception.values
+  assert.deepEqual(item.mechanism, { type: mechanism.type })
+  assert.deepEqual(item.stacktrace.frames[0], { filename: '/app.js', abs_path: '/app.js', lineno: 4 })
+  assert.ok(mechanism.data)
+})
+
+test('a blocked localStorage getter cannot break the notice or startup', t => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new Error('blocked') } })
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'localStorage', original)
+    else delete globalThis.localStorage
+  })
+  assert.equal(getTelemetryNoticeKind(), 'first-run')
+  assert.doesNotThrow(() => markTelemetryNoticeSeen())
 })
 
 test('Sentry startup, settings, build and workflows are wired together', async () => {
