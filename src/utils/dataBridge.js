@@ -144,7 +144,7 @@ export const dataBridge = {
       } catch {}
     }
     try {
-      const res = await fetch('./names.json')
+      const res = await fetch(`${import.meta.env.BASE_URL}names.json`)
       return await res.json()
     } catch {
       return { names: [] }
@@ -159,11 +159,11 @@ export const dataBridge = {
       } catch {}
     }
     try {
-      const res = await fetch('./updatelogs/up.json')
+      const res = await fetch(`${import.meta.env.BASE_URL}updatelogs/up.json`)
       return await res.json()
     } catch {
       try {
-        const res = await fetch('./up.json')
+        const res = await fetch(`${import.meta.env.BASE_URL}up.json`)
         return await res.json()
       } catch {
         return []
