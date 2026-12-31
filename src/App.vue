@@ -2,7 +2,6 @@
   <SplashScreen v-if="!isFloatingRoute && showSplash" @done="showSplash = false" />
   <router-view v-else-if="isFloatingRoute" />
   <AppLayout v-else />
-  <TelemetryNotice v-if="!isFloatingRoute && !showSplash && noticeKind" :kind="noticeKind" @done="noticeKind = null" />
   <div v-if="legacyImportState.prompt" class="legacy-import-mask" role="dialog" aria-modal="true" aria-labelledby="legacy-import-title">
     <div class="legacy-import-card">
       <h2 id="legacy-import-title">{{ settingsStore.settings.language === 'en' ? 'Import data from the old site?' : '要导入旧站点的数据吗？' }}</h2>
@@ -20,9 +19,7 @@ import { ref, onMounted, onBeforeUnmount, computed, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppLayout from './components/layout/AppLayout.vue'
 import SplashScreen from './components/SplashScreen.vue'
-import TelemetryNotice from './components/TelemetryNotice.vue'
 import { useSettingsStore } from './stores/settings.js'
-import { getTelemetryNoticeKind } from './utils/telemetryNotice.js'
 import { tauriAPI } from './utils/tauriAPI.js'
 import { getDesktopPlatform } from './utils/desktopRuntime.js'
 import { dispatchUriNavigation, parseCyreneUri, parseWebHash } from './utils/uriNavigation.js'
@@ -39,9 +36,6 @@ const isFloatingRoute = computed(() => route.path === '/floating')
 const initialSplash = !isFloatingRoute.value && settingsStore.settings.disableSplash !== true
 const showSplash = ref(initialSplash)
 const splashPlayed = ref(initialSplash)
-const noticeKind = ref(settingsStore.settings.diagnosticsEnabled
-  ? getTelemetryNoticeKind({ hasExistingData: !settingsStore.isFreshInstall })
-  : null)
 let unlistenMainShown
 let unlistenUriOpen
 

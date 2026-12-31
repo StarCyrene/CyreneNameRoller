@@ -45,9 +45,19 @@ export function hasUserData(values) {
   }
   if (Array.isArray(values.records) && values.records.length > 0) return true
   if (Array.isArray(values.prizeRecords) && values.prizeRecords.length > 0) return true
-  for (const key of ['statistics', 'prizes', 'points', 'prizeLists']) {
-    const v = values[key]
-    if (v && typeof v === 'object' && Object.keys(v).length > 0) return true
+  const stats = values.statistics
+  if (stats && typeof stats === 'object') {
+    if (Number(stats.totalCount) > 0) return true
+    if (stats.counts && typeof stats.counts === 'object' && Object.keys(stats.counts).length > 0) return true
+  }
+  const prizes = values.prizes
+  if (prizes && typeof prizes === 'object') {
+    if (Array.isArray(prizes.records) && prizes.records.length > 0) return true
+    if (prizes.lists && typeof prizes.lists === 'object' && Object.values(prizes.lists).some(l => Array.isArray(l?.prizes) && l.prizes.length > 0)) return true
+  }
+  const points = values.points
+  if (points && typeof points === 'object' && points.lists && typeof points.lists === 'object') {
+    if (Object.values(points.lists).some(bucket => bucket && ((Array.isArray(bucket.persons) && bucket.persons.length > 0) || (Array.isArray(bucket.history) && bucket.history.length > 0)))) return true
   }
   return false
 }
