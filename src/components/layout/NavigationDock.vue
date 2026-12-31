@@ -401,8 +401,6 @@ const secondaryMenus = computed(() => ({
     navigateOnOpen: true,
     items: [
       { id: 'people', label: t('personnelList', lang.value), icon: 'person-20-regular', to: '/lists' },
-      { id: 'sync-send', label: lang.value === 'en' ? 'Sync to phone' : '同步到手机', icon: 'qr-code-20-regular', to: '/sync/send' },
-      { id: 'sync-receive', label: lang.value === 'en' ? 'Scan to receive' : '扫码接收', icon: 'camera-20-regular', to: '/sync/receive' },
       { id: 'groups', label: lang.value === 'en' ? 'Groups' : '小组名单', icon: 'people-team-20-regular', to: '/group-manage' },
       { id: 'prizes', label: lang.value === 'en' ? 'Prizes' : '奖品管理', icon: 'clipboard-bullet-list-20-regular', to: '/lottery/prizes' }
     ]

@@ -50,7 +50,7 @@ try {
       if (code && code !== window.qrImages.at(-1)) window.qrImages.push(code)
     }).observe(document, { subtree: true, attributes: true, childList: true, attributeFilter: ['src'] })
   })
-  await desktop.goto(origin + '/#/lists')
+  await desktop.goto(origin + '/#/lists/manage')
   await desktop.locator('button ::-p-text(Sync to phone)').click()
   const fps = '.qr-rate .fluent-select'
   await desktop.waitForFunction(selector => document.querySelector(selector)?.textContent.includes('10 FPS'), {}, fps)
@@ -108,35 +108,10 @@ try {
       },
     })
   }, frames)
-  await phone.goto(origin + '/#/lists')
-  const nav = '.mobile-nav button[aria-controls="main-navigation"]'
-  const scan = '#main-navigation a[href="/sync/receive"]'
-  const listsMenu = '#main-navigation .dock-parent[title="List Management"]'
-  async function openScanEntry() {
-    await phone.waitForFunction(selector => {
-      const item = document.querySelector(selector)
-      if (!item) return false
-      const r = item.getBoundingClientRect()
-      return r.width > 0 && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight
-    }, {}, listsMenu)
-    await phone.click(listsMenu)
-    await phone.waitForFunction(() => {
-      const panel = document.querySelector('.secondary-sidebar-menu')
-      const dock = document.querySelector('#main-navigation')
-      return panel && dock && Math.abs(panel.getBoundingClientRect().left - dock.getBoundingClientRect().left) < 1
-    })
-    await phone.waitForSelector(scan, { visible: true })
-  }
-  await phone.waitForSelector(nav, { visible: true })
-  assert.equal(await phone.$('.mobile-nav a[href="/sync/receive"]'), null)
-  await phone.waitForSelector(scan, { hidden: true })
-  await phone.click(nav)
-  await openScanEntry()
-  await phone.keyboard.press('Escape')
-  await phone.waitForSelector('#main-navigation', { hidden: true })
-  await phone.click(nav)
-  await openScanEntry()
-  await phone.click(scan)
+  await phone.goto(origin + '/#/lists/manage')
+  const receiveEntry = '.lists-manage-view .sync-receive-entry'
+  await phone.waitForSelector(receiveEntry, { visible: true })
+  await phone.click(receiveEntry)
   await phone.waitForFunction(() => document.querySelector('.qr-error[role="alert"]')?.textContent.includes('permission was denied'))
   assert.ok(await phone.$eval('.qr-send-from-device', el => el.getBoundingClientRect().height >= 43.5))
   await phone.locator('button ::-p-text(Start camera)').click()

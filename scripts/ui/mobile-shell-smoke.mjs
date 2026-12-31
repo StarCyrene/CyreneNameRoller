@@ -10,8 +10,7 @@ const server = await preview({
 })
 const origin = 'http://127.0.0.1:' + server.httpServer.address().port
 const nav = '.mobile-nav button[aria-controls="main-navigation"]'
-const scan = '#main-navigation a[href="/sync/receive"]'
-const listsMenu = '#main-navigation .dock-parent[title="List Management"]'
+const receiveEntry = '.lists-manage-view .sync-receive-entry'
 const send = '.qr-send-from-device'
 async function navigate(page, path) {
   await page.evaluate(target => {
@@ -28,19 +27,8 @@ async function waitForDrawer(page) {
   })
 }
 async function openScanEntry(page) {
-  await page.waitForFunction(selector => {
-    const item = document.querySelector(selector)
-    if (!item) return false
-    const r = item.getBoundingClientRect()
-    return r.width > 0 && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight
-  }, {}, listsMenu)
-  await page.tap(listsMenu)
-  await page.waitForFunction(() => {
-    const panel = document.querySelector('.secondary-sidebar-menu')
-    const dock = document.querySelector('#main-navigation')
-    return panel && dock && Math.abs(panel.getBoundingClientRect().left - dock.getBoundingClientRect().left) < 1
-  })
-  await page.waitForSelector(scan, { visible: true })
+  await navigate(page, '/lists/manage')
+  await page.waitForSelector(receiveEntry, { visible: true })
 }
 let browser
 try {
@@ -99,16 +87,16 @@ try {
     assert.ok(logo.top >= stage.top && Math.max(logo.bottom, text.bottom) <= footer.top + 1 && footer.bottom <= stage.bottom + 1)
     if (!viewport.hasTouch) {
       assert.equal(scale, 1.5)
-      await page.waitForSelector('.lists-view .desktop-scan-entry', { visible: true })
+      assert.equal(await page.$('.lists-view .desktop-scan-entry'), null)
+      await openScanEntry(page)
       assert.equal(await page.$(nav), null)
       await context.close()
-      console.log('Desktop splash keeps its 150% scale and roster retains its direct receive entry.')
+      console.log('Desktop splash keeps its 150% scale and list management hosts the sync entries.')
       continue
     }
     await page.waitForSelector(nav, { visible: true })
     assert.equal(await page.$('.mobile-nav a'), null)
-    await page.waitForSelector('.lists-view .desktop-scan-entry', { hidden: true })
-    await page.waitForSelector(scan, { hidden: true })
+    await page.waitForSelector(receiveEntry, { hidden: true })
     assert.equal(await page.$eval(nav, element => getComputedStyle(element).webkitTapHighlightColor), 'rgba(0, 0, 0, 0)')
     await page.tap(nav)
     await waitForDrawer(page)
@@ -121,8 +109,10 @@ try {
       }))
       await page.$eval('.phone-drawer .dock-primary', element => { element.scrollTop = 0 })
     }
+    await page.tap(nav)
+    await page.waitForSelector('#main-navigation', { hidden: true })
     await openScanEntry(page)
-    await page.tap(scan)
+    await page.tap(receiveEntry)
     await page.waitForSelector(send, { visible: true })
     assert.ok(await page.$eval(send, el => el instanceof HTMLButtonElement && el.getBoundingClientRect().height >= 44))
     await page.tap(send)
