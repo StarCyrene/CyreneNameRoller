@@ -48,6 +48,7 @@ class TtsService {
     this.token = 0
     this.sample = null
     this.sampleLoaded = false
+    this.prefetchToken = 0
   }
 
   cacheKey(settings, text) {
@@ -248,6 +249,72 @@ class TtsService {
 
   async preview(text, settings) {
     await this.speak(text, settings, { preview: true })
+  }
+
+  stopPrefetch() {
+    this.prefetchToken += 1
+  }
+
+  /** 缓存里已经有这段文本就返回 false；否则合成并写入持久缓存，返回 true。 */
+  async ensureCached(text, settings) {
+    const content = String(text || '').trim()
+    if (!content) return false
+    const key = this.cacheKey(settings, content)
+    if (this.cache.has(key)) return false
+    try {
+      if (await getCachedAudio(key)) return false
+    } catch {}
+
+    const payload = await this.withVoiceSample(settings)
+    let blob
+    try {
+      blob = await synthesizeSpeech(payload, content)
+    } catch (error) {
+      throw this.withKeyHint(error, settings)
+    }
+    try {
+      await putCachedAudio(key, blob)
+    } catch (error) {
+      console.warn('[tts] local cache write failed:', error)
+    }
+    return true
+  }
+
+  /**
+   * 一键缓存全部：把一批文本合成好写进本地缓存。
+   * 并发 3 条，命中缓存的不重复请求，可随时 stopPrefetch() 取消。
+   */
+  async prefetch(texts, settings, { onProgress } = {}) {
+    const queue = [...new Set((Array.isArray(texts) ? texts : [texts])
+      .map(item => String(item || '').trim())
+      .filter(Boolean))]
+    const total = queue.length
+    const result = { total, cached: 0, generated: 0, failed: 0, error: '', cancelled: false }
+    if (!total) return result
+    this.prefetchToken += 1
+    const token = this.prefetchToken
+    let cursor = 0
+    const report = () => onProgress?.({ ...result, done: result.cached + result.generated + result.failed })
+
+    const worker = async () => {
+      while (cursor < queue.length && token === this.prefetchToken) {
+        const content = queue[cursor++]
+        try {
+          const generated = await this.ensureCached(content, settings)
+          if (generated) result.generated += 1
+          else result.cached += 1
+        } catch (error) {
+          result.failed += 1
+          if (!result.error) result.error = error?.message || String(error)
+        }
+        report()
+      }
+    }
+    const workers = Array.from({ length: Math.min(SYNTH_CONCURRENCY, queue.length) }, () => worker())
+    await Promise.all(workers)
+    result.cancelled = token !== this.prefetchToken
+    report()
+    return result
   }
 
   clearCache() {

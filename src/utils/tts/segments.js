@@ -52,3 +52,35 @@ export function buildAnnouncementSegments(template, names, { pauseMs = DEFAULT_N
   for (let index = 0; index < parts.length - 1; index++) parts[index].pauseAfter = gap
   return parts
 }
+
+/**
+ * 列出一键缓存需要合成的全部文本：单人的整句播报、多人分段的「前缀+名字」、
+ * 单独的名字，以及可能被拼到名字上的后缀。去重后按稳定顺序返回。
+ */
+export function buildBulkCacheTexts(template, names) {
+  const list = (Array.isArray(names) ? names : [names])
+    .filter(name => typeof name === 'string' && name.trim())
+    .map(name => name.trim())
+  if (!list.length) return []
+
+  const { prefix, suffix, hasPlaceholder } = splitAnnouncementTemplate(template)
+  const spokenSuffix = hasPlaceholder && suffix && hasSpeech(suffix) ? suffix : ''
+  const punctuationSuffix = hasPlaceholder && suffix && !hasSpeech(suffix) ? suffix : ''
+  const texts = []
+  const seen = new Set()
+  const push = text => {
+    const value = String(text || '').trim()
+    if (!value || seen.has(value)) return
+    seen.add(value)
+    texts.push(value)
+  }
+
+  for (const name of list) {
+    push(buildAnnouncementText(template, [name]))
+    push(joinPrefix(prefix, name))
+    push(name)
+    if (punctuationSuffix) push(`${name}${punctuationSuffix}`)
+  }
+  if (spokenSuffix) push(spokenSuffix)
+  return texts
+}

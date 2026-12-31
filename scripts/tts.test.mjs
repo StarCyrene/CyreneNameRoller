@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { buildAnnouncementText, DEFAULT_TTS_TEMPLATE, TTS_PROVIDER_IDS, voiceOptions } from '../src/utils/tts/catalog.js'
-import { buildAnnouncementSegments, splitAnnouncementTemplate } from '../src/utils/tts/segments.js'
+import { buildAnnouncementSegments, buildBulkCacheTexts, splitAnnouncementTemplate } from '../src/utils/tts/segments.js'
 import { normalizeTtsSettings } from '../src/utils/tts/preferences.js'
 import { generateSecMsGec } from '../src/utils/tts/gec.js'
 
@@ -69,6 +69,46 @@ test('adds a space after latin prefixes such as "Congratulations, {names}"', () 
       { text: 'Bella!', pauseAfter: 0 }
     ]
   )
+})
+
+test('lists every text needed to bulk cache announcements', () => {
+  assert.deepEqual(
+    buildBulkCacheTexts('恭喜{names}被抽中啦~', ['张三', '李四']),
+    [
+      '恭喜张三被抽中啦~',
+      '恭喜张三',
+      '张三',
+      '恭喜李四被抽中啦~',
+      '恭喜李四',
+      '李四',
+      '被抽中啦~'
+    ]
+  )
+})
+
+test('dedupes bulk cache texts and covers punctuation suffixes', () => {
+  assert.deepEqual(buildBulkCacheTexts('{names}', ['张三', '李四']), ['张三', '李四'])
+  assert.deepEqual(
+    buildBulkCacheTexts('Congratulations, {names}!', ['Alex', 'Bella']),
+    [
+      'Congratulations, Alex!',
+      'Congratulations, Alex',
+      'Alex',
+      'Alex!',
+      'Congratulations, Bella!',
+      'Congratulations, Bella',
+      'Bella',
+      'Bella!'
+    ]
+  )
+  assert.deepEqual(buildBulkCacheTexts('点名结果', ['甲']), ['点名结果 甲', '点名结果甲', '甲'])
+  assert.deepEqual(buildBulkCacheTexts('恭喜{names}被抽中啦~', ['', null, '赵六']), [
+    '恭喜赵六被抽中啦~',
+    '恭喜赵六',
+    '赵六',
+    '被抽中啦~'
+  ])
+  assert.deepEqual(buildBulkCacheTexts('恭喜{names}被抽中啦~', []), [])
 })
 
 test('normalizes tts preferences', () => {
