@@ -143,7 +143,7 @@
       :open="Boolean(activeSecondaryMenu)"
       :collapsed="dockCollapsed"
       :items="activeSecondaryConfig.items"
-      :navigate-on-open="!phoneDrawer && activeSecondaryConfig.navigateOnOpen"
+      :navigate-on-open="navigateOnOpen"
       :back-label="lang === 'en' ? 'Back' : '返回'"
       @back="closeSecondaryMenu({ restoreFocus: true })"
     />
@@ -415,6 +415,10 @@ const activeSecondaryConfig = computed(() => secondaryMenus.value[activeSecondar
   navigateOnOpen: false,
   items: []
 })
+
+// 从深层链接打开菜单时保留当前页面；只在主动切换栏目时跳转到首项。
+const navigateOnOpen = computed(() => !props.phoneDrawer && activeSecondaryConfig.value.navigateOnOpen
+  && activeSecondaryMenu.value !== secondaryMenuForRoute(route.path))
 
 onMounted(() => {
   indicatorMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')

@@ -50,8 +50,8 @@ try {
       if (code && code !== window.qrImages.at(-1)) window.qrImages.push(code)
     }).observe(document, { subtree: true, attributes: true, childList: true, attributeFilter: ['src'] })
   })
-  await desktop.goto(origin + '/#/lists/manage')
-  await desktop.locator('button ::-p-text(Sync to phone)').click()
+  await desktop.goto(origin + '/lists/manage')
+  await desktop.locator('.list-manage-view .sync-send-entry').click()
   const fps = '.qr-rate .fluent-select'
   await desktop.waitForFunction(selector => document.querySelector(selector)?.textContent.includes('10 FPS'), {}, fps)
   await desktop.click(fps)
@@ -108,8 +108,8 @@ try {
       },
     })
   }, frames)
-  await phone.goto(origin + '/#/lists/manage')
-  const receiveEntry = '.lists-manage-view .sync-receive-entry'
+  await phone.goto(origin + '/lists/manage')
+  const receiveEntry = '.list-manage-view .sync-receive-entry'
   await phone.waitForSelector(receiveEntry, { visible: true })
   await phone.click(receiveEntry)
   await phone.waitForFunction(() => document.querySelector('.qr-error[role="alert"]')?.textContent.includes('permission was denied'))

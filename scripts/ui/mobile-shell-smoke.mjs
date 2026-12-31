@@ -10,7 +10,7 @@ const server = await preview({
 })
 const origin = 'http://127.0.0.1:' + server.httpServer.address().port
 const nav = '.mobile-nav button[aria-controls="main-navigation"]'
-const receiveEntry = '.lists-manage-view .sync-receive-entry'
+const receiveEntry = '.list-manage-view .sync-receive-entry'
 const send = '.qr-send-from-device'
 async function navigate(page, path) {
   await page.evaluate(target => {
