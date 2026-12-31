@@ -89,7 +89,7 @@ try {
     const { logo, text, stage, footer, clip, scale, filing } = await page.evaluate(() => window.finalSplash)
     assert.ok(filing.clickable && filing.left >= stage.left && filing.right <= stage.right && filing.bottom <= stage.bottom)
     assert.equal(filing.href, 'https://beian.miit.gov.cn/')
-    assert.equal(filing.label, '渝ICP备2026035663号')
+    assert.equal(filing.label, '渝ICP备2026035663号-1')
     assert.ok(logo.left >= stage.left + 8 && text.right <= stage.right - 8 && text.right <= clip.right + 1, JSON.stringify({ logo, text, stage, clip }))
     assert.ok(logo.top >= stage.top && Math.max(logo.bottom, text.bottom) <= footer.top + 1 && footer.bottom <= stage.bottom + 1)
     if (!viewport.hasTouch) {
