@@ -41,6 +41,9 @@
       <div class="footer-copy">
         Copyright &copy; 2025-2026 Cyrene2008 · All Rights Reserved.
       </div>
+      <div class="footer-icp">
+        <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener">渝ICP备2026035663号</a>
+      </div>
     </div>
   </div>
 </template>

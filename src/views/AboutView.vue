@@ -105,6 +105,8 @@
 
       <div class="about-section">
         <p class="icp-link">
+          <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener">渝ICP备2026035663号</a>
+          <br>
           <a href="https://icp.gov.moe/?keyword=20260093" target="_blank" rel="noopener">萌ICP备20260093号</a>
         </p>
       </div>
