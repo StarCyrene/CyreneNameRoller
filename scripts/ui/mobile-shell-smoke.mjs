@@ -69,9 +69,13 @@ try {
           return { left, right, top, bottom }
         }
         const textClip = root.querySelector('.text-clip')
+        const filing = root.querySelector('.splash-footer .icp-filing')
+        const link = rect(filing)
         window.finalSplash = {
           stage: rect(root), logo: rect(root.querySelector('.logo')), text: rect(root.querySelector('.brand-text')),
           footer: rect(root.querySelector('.splash-footer')), clip: rect(textClip),
+          filing: { ...link, href: filing.href, label: filing.innerText,
+            clickable: document.elementFromPoint((link.left + link.right) / 2, (link.top + link.bottom) / 2) === filing },
           scale: Number(getComputedStyle(root).getPropertyValue('--splash-scale'))
         }
       }
@@ -82,7 +86,10 @@ try {
     })
     await page.goto(origin + '/#/lists')
     await page.waitForFunction(() => window.finalSplash)
-    const { logo, text, stage, footer, clip, scale } = await page.evaluate(() => window.finalSplash)
+    const { logo, text, stage, footer, clip, scale, filing } = await page.evaluate(() => window.finalSplash)
+    assert.ok(filing.clickable && filing.left >= stage.left && filing.right <= stage.right && filing.bottom <= stage.bottom)
+    assert.equal(filing.href, 'https://beian.miit.gov.cn/')
+    assert.equal(filing.label, '渝ICP备2026035663号')
     assert.ok(logo.left >= stage.left + 8 && text.right <= stage.right - 8 && text.right <= clip.right + 1, JSON.stringify({ logo, text, stage, clip }))
     assert.ok(logo.top >= stage.top && Math.max(logo.bottom, text.bottom) <= footer.top + 1 && footer.bottom <= stage.bottom + 1)
     if (!viewport.hasTouch) {
@@ -90,6 +97,9 @@ try {
       assert.equal(await page.$('.lists-view .desktop-scan-entry'), null)
       await openScanEntry(page)
       assert.equal(await page.$(nav), null)
+      await navigate(page, '/about')
+      const aboutFiling = await page.waitForSelector('.about-view .icp-filing', { visible: true })
+      assert.deepEqual(await aboutFiling.evaluate(a => [a.innerText, a.href, a.target]), [filing.label, filing.href, '_blank'])
       await context.close()
       console.log('Desktop splash keeps its 150% scale and list management hosts the sync entries.')
       continue

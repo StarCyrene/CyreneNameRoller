@@ -41,12 +41,14 @@
       <div class="footer-copy">
         Copyright &copy; 2025-2026 Cyrene2008 · All Rights Reserved.
       </div>
+      <IcpFilingLink />
     </div>
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted, onBeforeUnmount, computed, watch, nextTick } from 'vue'
+import IcpFilingLink from './IcpFilingLink.vue'
 import { useSettingsStore } from '../stores/settings.js'
 import { t } from '../utils/i18n.js'
 import { runSplashPop } from '../utils/animation.js'
@@ -188,7 +190,7 @@ onBeforeUnmount(() => {
 @media (prefers-reduced-motion: reduce) {
   .splash-root { transition: none; }
 }
-/* 底部 75% Alpha 作者 + 组织信息（作者在前），Copyright 位于最底部 */
+/* 作者、组织、版权和备案信息 */
 .splash-footer {
   position: fixed;
   left: 0;
@@ -275,6 +277,10 @@ onBeforeUnmount(() => {
   font-size: 11px;
   opacity: 0.7;
   line-height: 1.6;
+}
+.splash-footer .icp-filing {
+  color: inherit;
+  pointer-events: auto;
 }
 .splash-center {
   display: grid;
