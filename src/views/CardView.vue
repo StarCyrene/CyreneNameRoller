@@ -278,7 +278,7 @@ async function flipCard(index, operation = null, generation = operationGeneratio
         listId, personIds: [card.personId], operationId: globalThis.crypto?.randomUUID?.() || `card-${Date.now()}-${card.id}`
       }))
       if (!operationIsActive(generation)) return
-      activeOperation = { id: receipt.operationId, count: 1, index: 0, generation, receipt, globalState: {} }
+      activeOperation = { id: receipt.operationId, count: 1, index: 0, generation, receipt, globalState: { revealedCount: 0 } }
       card.operation = activeOperation
     } catch (error) {
       if (operationIsActive(generation)) showCardError(error)
@@ -291,9 +291,9 @@ async function flipCard(index, operation = null, generation = operationGeneratio
   nextTick(() => {
     if (operationIsActive(generation)) pluginsStore.startAnimation('card.flip', cardRefs.get(card.id))
   })
-  const globalState = activeOperation?.globalState || activeOperation
-  if (!globalState || !globalState.globalTriggered) {
-    if (globalState) globalState.globalTriggered = true
+  // 手动和自动翻牌共用本轮进度；上面的 card.flipped 检查保证每张牌只计一次。
+  const revealedCount = ++activeOperation.globalState.revealedCount
+  if (revealedCount === 1) {
     pluginsStore.startAnimation('global.transition', null, { variant: 'card' })
   }
   pluginsStore.dispatchEvent('card:item-result', {
@@ -303,7 +303,7 @@ async function flipCard(index, operation = null, generation = operationGeneratio
     listId: activeOperation.receipt.listId,
     result
   })
-  if (activeOperation.index === activeOperation.count - 1) {
+  if (revealedCount === activeOperation.count) {
     pluginsStore.dispatchEvent('card:result', {
       operationId: activeOperation.id, listId: activeOperation.receipt.listId, results: activeOperation.receipt.results
     })
@@ -342,12 +342,13 @@ async function quickDraw() {
     return
   }
   if (!operationIsActive(generation)) return
-  const operation = { id: receipt.operationId || operationId, count: cards.value.length, globalTriggered: false, generation, receipt }
-  cards.value.forEach((card, index) => { card.operation = { ...operation, index, globalState: operation } })
+  const operation = { id: receipt.operationId || operationId, count: cards.value.length, globalState: { revealedCount: 0 }, generation, receipt }
   cards.value.forEach((card, i) => {
+    const cardOperation = { ...operation, index: i }
+    card.operation = cardOperation
     scheduleOperation(generation, () => {
       revealCard(card, generation)
-      scheduleOperation(generation, () => flipCard(i, { ...operation, index: i, globalState: operation }, generation), 300 + i * 200)
+      scheduleOperation(generation, () => flipCard(i, cardOperation, generation), 300 + i * 200)
     }, i * 80)
   })
 }
