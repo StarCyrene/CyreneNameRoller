@@ -6,7 +6,7 @@
     rel="noopener noreferrer"
     translate="no"
     @click="openInClient"
-  >渝ICP备2026035663号</a>
+  >渝ICP备2026035663号-1</a>
 </template>
 
 <script setup>
