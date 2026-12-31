@@ -344,14 +344,30 @@
           />
         </div>
 
-        <div class="setting-row">
-          <div class="setting-label-group">
-            <span class="setting-label">{{ lang === 'en' ? 'Cached audio' : '语音缓存' }}</span>
-            <span class="setting-desc">{{ cacheText }}</span>
+        <div class="cache-block">
+          <div class="cache-head">
+            <div class="cache-info">
+              <span class="cache-stat">{{ cacheText }}</span>
+              <span class="cache-sub">{{ cacheTargetText }}</span>
+            </div>
+            <div class="cache-actions">
+              <FluentButton v-if="!cacheState.running" variant="secondary" size="sm" :disabled="!cacheTargets.length" @click="cacheAll">
+                <FluentIcon icon="arrow-download-16-regular" :width="14" />
+                {{ lang === 'en' ? 'Cache all' : '一键缓存全部' }}
+              </FluentButton>
+              <FluentButton v-else variant="subtle" size="sm" @click="cancelCache">
+                {{ lang === 'en' ? 'Cancel' : '取消' }}
+              </FluentButton>
+              <FluentButton v-if="!cacheState.running && cacheInfo.count" variant="subtle" size="sm" @click="clearCache">
+                {{ lang === 'en' ? 'Clear' : '清空' }}
+              </FluentButton>
+            </div>
           </div>
-          <FluentButton variant="subtle" size="sm" :disabled="!cacheInfo.count" @click="clearCache">
-            {{ lang === 'en' ? 'Clear' : '清空' }}
-          </FluentButton>
+          <div v-if="cacheState.running" class="cache-progress">
+            <div class="cache-bar"><span :style="{ width: `${progressPercent}%` }"></span></div>
+            <span class="cache-progress-text">{{ cacheState.done }} / {{ cacheState.total }}</span>
+          </div>
+          <p v-if="cacheState.message" :class="['cache-message', { error: cacheState.error }]">{{ cacheState.message }}</p>
         </div>
 
         <div class="preview-row">
@@ -382,6 +398,7 @@ import { isTauri, tauriAPI } from '../../utils/tauriAPI.js'
 import { openExternal } from '../../utils/openExternal.js'
 import { ttsService } from '../../utils/tts/service.js'
 import { audioCacheStats, clearAudioCache } from '../../utils/tts/audioCache.js'
+import { buildBulkCacheTexts } from '../../utils/tts/segments.js'
 import {
   COSY_MODELS,
   COSY_VOICES,
@@ -516,6 +533,89 @@ async function clearCache() {
   await refreshCacheInfo()
 }
 
+const cacheState = reactive({ running: false, done: 0, total: 0, failed: 0, message: '', error: false })
+const progressPercent = computed(() => cacheState.total ? Math.round(cacheState.done / cacheState.total * 100) : 0)
+
+// 名单里所有可能被念到的名字：学生姓名 + 小组名称。
+const cacheNames = computed(() => {
+  const names = []
+  for (const person of namesStore.currentNames || []) {
+    const name = String(person?.cn || '').trim()
+    if (name) names.push(name)
+  }
+  for (const group of namesStore.currentList?.groups || []) {
+    const name = String(group?.name || '').trim()
+    if (name) names.push(name)
+  }
+  return [...new Set(names)]
+})
+
+// 单人的整句、多人分段的「前缀 + 名字」与单独名字都会在点名时用到，一并预热。
+const cacheTargets = computed(() => buildBulkCacheTexts(settings.value.ttsTemplate, cacheNames.value))
+
+const cacheTargetText = computed(() => {
+  const people = (namesStore.currentNames || []).filter(person => String(person?.cn || '').trim()).length
+  const groups = (namesStore.currentList?.groups || []).filter(group => String(group?.name || '').trim()).length
+  if (!people && !groups) return lang.value === 'en' ? 'This list has no names yet' : '当前名单里还没有名字'
+  const source = lang.value === 'en'
+    ? `${people} people${groups ? ` + ${groups} groups` : ''} in this list`
+    : `当前名单 ${people} 人${groups ? ` + ${groups} 个小组` : ''}`
+  return lang.value === 'en'
+    ? `${source} · ${cacheTargets.value.length} clips to warm`
+    : `${source} · 共 ${cacheTargets.value.length} 条语音`
+})
+
+function commitTtsDrafts() {
+  for (const name of Object.keys(draftMap)) commitKey(name)
+}
+
+async function cacheAll() {
+  commitTtsDrafts()
+  const texts = cacheTargets.value
+  if (!texts.length) {
+    cacheState.error = true
+    cacheState.message = lang.value === 'en' ? 'Nothing to cache in this list.' : '当前名单里没有可缓存的名字。'
+    return
+  }
+  cacheState.running = true
+  cacheState.done = 0
+  cacheState.total = texts.length
+  cacheState.failed = 0
+  cacheState.message = ''
+  cacheState.error = false
+  try {
+    const result = await ttsService.prefetch(texts, settings.value, {
+      onProgress: progress => {
+        cacheState.done = progress.done
+        cacheState.total = progress.total
+        cacheState.failed = progress.failed
+      }
+    })
+    if (result.cancelled) {
+      cacheState.message = lang.value === 'en'
+        ? `Cancelled at ${cacheState.done}/${result.total}`
+        : `已取消，完成 ${cacheState.done}/${result.total} 条`
+      cacheState.error = false
+    } else if (result.failed) {
+      cacheState.error = true
+      cacheState.message = lang.value === 'en'
+        ? `${result.failed} of ${result.total} failed: ${result.error}`
+        : `${result.total} 条里有 ${result.failed} 条失败：${result.error}`
+    } else {
+      cacheState.message = lang.value === 'en'
+        ? `Ready: ${result.total} clips (${result.generated} new, ${result.cached} already cached)`
+        : `已就绪：共 ${result.total} 条（新生成 ${result.generated}，命中 ${result.cached}）`
+    }
+  } finally {
+    cacheState.running = false
+    await refreshCacheInfo()
+  }
+}
+
+function cancelCache() {
+  ttsService.stopPrefetch()
+}
+
 refreshCacheInfo()
 watch(() => ttsService.state.status, status => {
   if (status === 'idle') refreshCacheInfo()
@@ -536,14 +636,7 @@ const statusText = computed(() => {
 })
 
 async function preview() {
-  commitKey('template')
-  commitKey('qwen')
-  commitKey('qwenVoice')
-  commitKey('cosy')
-  commitKey('cosyVoice')
-  commitKey('cosyBase')
-  commitKey('mimo')
-  commitKey('mimoStyle')
+  commitTtsDrafts()
   await ttsService.preview(previewText.value, settings.value).catch(() => {})
 }
 
@@ -645,6 +738,22 @@ async function clearSample() {
 .clone-block { padding: 4px 0; }
 .clone-actions { display: flex; align-items: center; gap: 8px; }
 .hidden-file { display: none; }
+.cache-block {
+  margin: 6px 0 2px; padding: 10px 12px;
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+}
+.cache-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cache-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cache-stat { font-size: 13px; color: var(--text-primary); }
+.cache-sub { font-size: 12px; color: var(--text-muted); }
+.cache-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.cache-progress { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.cache-bar { flex: 1; height: 6px; border-radius: 999px; background: var(--border-default); overflow: hidden; }
+.cache-bar span { display: block; height: 100%; background: var(--accent); transition: width 0.2s ease; }
+.cache-progress-text { font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.cache-message { margin: 8px 0 0; font-size: 12px; line-height: 1.5; color: var(--text-muted); }
+.cache-message.error { color: var(--danger, #c42b1c); }
 .preview-row {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-default);
@@ -666,5 +775,6 @@ async function clearSample() {
   .setting-row { align-items: stretch; flex-direction: column; gap: 8px; }
   .setting-row:has(> .fluent-toggle) { align-items: center; flex-direction: row; }
   .tts-secret-input, .tts-text-input, .slider-row { width: 100%; }
+  .cache-head { flex-wrap: wrap; }
 }
 </style>
