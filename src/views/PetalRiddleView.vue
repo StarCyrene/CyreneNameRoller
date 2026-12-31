@@ -48,7 +48,7 @@
           </div>
         </div>
         <Teleport to="body">
-          <div v-if="ghosts.length" class="reveal-ghosts" aria-hidden="true">
+          <div v-if="ghosts.length" ref="ghostRoot" class="reveal-ghosts" aria-hidden="true">
             <span v-for="(g, i) in ghosts" :key="i" class="reveal-ghost" :style="g.style"><span class="result-gradient-text">{{ g.letter }}</span></span>
           </div>
         </Teleport>
@@ -119,6 +119,7 @@ const attempts = ref(0)
 const feedback = ref('')
 const error = ref('')
 const noteRoot = ref(null)
+const ghostRoot = ref(null)
 const ghosts = ref([])
 const revealing = ref(false)
 const bloomed = ref(false)
@@ -139,7 +140,6 @@ const status = computed(() => {
   if (feedback.value === 'correct') return en.value ? 'You found the recipient!' : '猜中了，花笺送到啦！'
   if (feedback.value === 'opened') return en.value ? 'The note is open.' : '花笺已展开，谜底就在笺上。'
   if (feedback.value === 'miss') return en.value ? 'Not quite. Try another name. (' + attempts.value + ')' : '还没猜中，可以再试一次。已试 ' + attempts.value + ' 次。'
-  if (phase.value === 'playing' && nextHint.value === null) return en.value ? 'Every character is lifted. Guess or reveal the name.' : '所有字都揭开了，猜一猜或者直接揭晓吧。'
   if (phase.value === 'playing') return en.value ? hints.value.length + ' petals lifted. Guess when you’re ready.' : '已揭开 ' + hints.value.length + ' 瓣。想好就写下名字吧。'
   if (!names.isLoaded) return en.value ? 'Loading names…' : '正在载入名单…'
   return ''
@@ -235,16 +235,43 @@ function graphemeRects(el) {
 }
 
 // 揭晓时：字块边框先淡掉，剩下的字各自飞向结果名字里自己的位置并放大。
-async function playReveal(fromRects, tileFont) {
+async function playReveal() {
   const token = ++revealToken
   const riddle = puzzle.value
-  if (!riddle || !fromRects?.size || !motionAllowed()) return
-  revealing.value = true
+  if (!riddle) return
+  try {
+    if (!motionAllowed()) return
+    revealing.value = true
+    await animateReveal(riddle, token)
+  } catch {
+    // 字块测量或动画失败时，直接显示谜底。
+  } finally {
+    if (token === revealToken && revealing.value) {
+      ghosts.value = []
+      revealing.value = false
+      bloomed.value = true
+    }
+  }
+}
+
+async function animateReveal(riddle, token) {
+  // Vue 更新谜底前先量出旧字块的位置，更新后再量结果文字。
+  const fromRects = new Map()
+  const tiles = noteRoot.value?.querySelectorAll('.letter-tile') || []
+  tiles.forEach(el => {
+    const index = Number(el.dataset.index)
+    if (Number.isInteger(index)) fromRects.set(index, el.getBoundingClientRect())
+  })
+  if (!fromRects.size) return
+  const scale = viewportScale()
+  const rawFont = parseFloat(getComputedStyle(tiles[0]).fontSize) || 0
+  const tileFont = rawFont ? (rawFont * scale) + 'px' : ''
+
   await nextTick()
   if (token !== revealToken || !noteRoot.value) return
   const nameEl = noteRoot.value.querySelector('.recipient .verified-result > span')
   const targets = graphemeRects(nameEl)
-  if (targets.length !== riddle.letters.length) { revealing.value = false; bloomed.value = true; return }
+  if (targets.length !== riddle.letters.length) return
   const targetSize = parseFloat(getComputedStyle(nameEl).fontSize) || 0
   const baseSize = (parseFloat(tileFont) || 0) / (viewportScale() || 1)
   const ratio = targetSize && baseSize ? targetSize / baseSize : 1
@@ -261,11 +288,12 @@ async function playReveal(fromRects, tileFont) {
       ratio
     })
   })
-  if (!items.length) { revealing.value = false; bloomed.value = true; return }
+  if (!items.length) return
   ghosts.value = items
   await nextTick()
-  if (token !== revealToken || !noteRoot.value) return
-  const els = [...document.querySelectorAll('.reveal-ghost')]
+  if (token !== revealToken || !ghostRoot.value) return
+  const els = [...ghostRoot.value.children]
+  if (els.length !== items.length) return
   const fades = els.map((el, k) => {
     const cs = getComputedStyle(el)
     return el.animate([
@@ -280,41 +308,30 @@ async function playReveal(fromRects, tileFont) {
     { transform: `translate(${items[k].dx}px, ${items[k].dy}px) scale(${items[k].ratio})` }
   ], { duration: 520, delay: k * 45, easing: 'cubic-bezier(.22,.9,.24,1)', fill: 'forwards' }).finished.catch(() => {}))
   await Promise.all(moves)
-  if (token !== revealToken) return
-  ghosts.value = []
-  revealing.value = false
-  bloomed.value = true
 }
 
 function finish(correct) {
   if (phase.value !== 'playing') return
-  const fromRects = new Map()
-  const tiles = noteRoot.value?.querySelectorAll('.letter-tile') || []
-  tiles.forEach(el => {
-    const index = Number(el.dataset.index)
-    if (Number.isInteger(index)) fromRects.set(index, el.getBoundingClientRect())
-  })
-  const scale = viewportScale()
-  const rawFont = tiles[0] ? parseFloat(getComputedStyle(tiles[0]).fontSize) || 0 : 0
-  const tileFont = rawFont ? (rawFont * scale) + 'px' : ''
   phase.value = 'solved'
   feedback.value = correct ? 'correct' : 'opened'
+  void playReveal()
   const draw = receipt.value
   plugins.dispatchEvent('roller:item-result', { ...draw, index: 0, result: draw.results[0] })
   plugins.dispatchEvent('roller:result', draw)
   // 开笺时已经记过一次点名；CCIC 通知等谜底揭晓再发，免得提前剧透。
   const revealName = draw?.results?.[0]?.name || ''
   if (revealName) void announceDrawResult([revealName])
-  void playReveal(fromRects, tileFont)
 }
 </script>
 
 <style scoped>
-.riddle-view {
+.riddle-view, .reveal-ghosts {
   --paper: color-mix(in srgb, var(--bg-card-solid) 91%, #efcda2);
-  --ink: var(--text-primary);
   --rose: color-mix(in srgb, var(--accent-dark) 65%, var(--text-primary));
   --rule: color-mix(in srgb, var(--rose) 24%, transparent);
+}
+.riddle-view {
+  --ink: var(--text-primary);
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, .45fr);
   align-items: stretch; gap: clamp(18px, 3cqi, 52px);
   width: 100%; min-height: 100%; padding: clamp(14px, 3.6cqi, 54px);
