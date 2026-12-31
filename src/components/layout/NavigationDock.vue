@@ -591,6 +591,10 @@ onBeforeUnmount(() => {
 .phone-drawer .dock-primary { overflow-y: auto; }
 .phone-drawer .dock-items { flex: none; overflow: visible; }
 .phone-drawer .dock-item { min-height: 44px; }
+/* 二级菜单同理：半透明 acrylic 叠在抽屉的不透明底上会偏粉，统一成同一个卡片底。 */
+.phone-drawer :deep(.secondary-sidebar-menu) {
+  background: var(--plugin-component-navigation-dock-background, var(--bg-card-solid));
+}
 
 @media (prefers-reduced-motion: reduce) {
   .dock-item { transition-duration: 0ms; }
