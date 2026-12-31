@@ -2,7 +2,7 @@ import { getDesktopPlatform, getUpdatePlatformId } from './desktopRuntime.js'
 
 // 版本号在构建时由 vite.config.js 从 package.json 注入（唯一来源），
 // 这里只保留无构建环境（如 node 测试）下的兜底值。
-export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '26.5.1'
+export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '27.0.0'
 export const APP_VERSION_PREFIX = 'v'
 
 function getBuildNumber() {

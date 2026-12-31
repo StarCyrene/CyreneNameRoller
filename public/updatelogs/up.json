@@ -1,5 +1,35 @@
 [
   {
+    "version": "27.0.0",
+    "date": "2027-01-01",
+    "logs": {
+      "zh": [
+        "【诊断】新增隐私优先的诊断上报（Sentry 崩溃与性能）：默认开启，可在 设置 → 基本设置 → 诊断信息与错误上报 里关闭；上报前脱敏，并走站内同源 /sentry-tunnel 中转",
+        "【数据】旧域名 web点名器.昔涟.cn 的浏览器数据：首次打开会提示迁移，也可在设置页手动导入（覆盖前会确认）",
+        "【语音】设置页支持一键缓存全部语音：按当前名单预热单人整句与多人分段，3 路并发、带进度条与取消",
+        "【花笺】所有字块都能点击揭开，揭开的字块带流动渐变；全部揭开后字飞入放大成结果名字，伴随花瓣散开与笺纸扫光",
+        "【花笺】光轨穿梭、流萤传灯的结果名字也改用流动渐变",
+        "【联动】花笺与翻牌的 ClassIsland（昔连）播报改到揭晓时触发，不再提前剧透谜底；多抽等全部翻开后再播报",
+        "【积分】积分组件统一用 Fluent 组件库；当前课程与今日课表科目自动并入积分科目表；「领奖台」改名「前三名」",
+        "【手机】同步到手机 / 扫码接收入口移到名单管理页；标题栏与抽屉统一底色；窄屏点名页布局与转盘惯性优化",
+        "【备案】关于页与启动画面展示工信部 ICP 备案链接（渝ICP备2026035663号-1）",
+        "【修复】设置子路由下更新日志与名单页 404 空白、深链接刷新、翻牌播报时机与诊断上报隐私处理等问题"
+      ],
+      "en": [
+        "[Diagnostics] Privacy-aware crash and performance reporting (Sentry): enabled by default, can be turned off in Settings → General → diagnostics & error reporting; payloads are scrubbed and sent through the same-origin /sentry-tunnel relay",
+        "[Data] Browser data from the old domain web点名器.昔涟.cn can now be migrated: a prompt appears on first launch, and it can also be imported manually from Settings (with overwrite confirmation)",
+        "[Speech] One-click pre-cache of all speech in Settings: warms single-name sentences and multi-name segments for the current roster, three concurrent workers with progress and cancel",
+        "[Riddle] Every letter tile can now be clicked to reveal and revealed tiles use the flowing gradient; once all are open the tiles fly into the enlarged result name with petals and a light sweep",
+        "[Riddle] Result names in Light Tunnel and Relay Lantern also use the flowing gradient",
+        "[Connect] ClassIsland (Cyrene-connect) announcements for riddle and cards now fire on reveal/flip instead of spoiling the answer; multi-card draws announce only after every card is flipped",
+        "[Points] Points components now use the Fluent widget library; current courses and today's timetable subjects are merged into the points subject list; \"Podium\" is now \"Top 3\"",
+        "[Mobile] The sync-to-phone and scan-to-receive entries moved to list management; title bar and drawer share one background; narrow-screen roller layout and wheel inertia improved",
+        "[Filing] The Ministry of Industry and Information Technology ICP filing link (渝ICP备2026035663号-1) is shown on the About page and splash screen",
+        "[Fix] Fixed 404 blank pages for changelog and lists under settings sub-routes, deep-link refresh, card announcement timing and privacy handling in diagnostics reporting"
+      ]
+    }
+  },
+  {
     "version": "26.5.1",
     "date": "2026-12-13",
     "logs": {
