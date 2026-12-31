@@ -34,6 +34,7 @@ try {
     })
     await page.evaluateOnNewDocument(roster => {
       localStorage.setItem('settings', JSON.stringify({ language: 'en', disableSplash: true, perfAnimations: false, uiScale: 100, uiScaleVersion: 2 }))
+      localStorage.setItem('cyrene-name-roller:telemetry-notice-v1', '1')
       if (roster && !localStorage.getItem('lists')) {
         localStorage.setItem('lists', JSON.stringify({ [roster.id]: roster }))
         localStorage.setItem('currentListId', JSON.stringify(roster.id))
@@ -49,8 +50,8 @@ try {
       if (code && code !== window.qrImages.at(-1)) window.qrImages.push(code)
     }).observe(document, { subtree: true, attributes: true, childList: true, attributeFilter: ['src'] })
   })
-  await desktop.goto(origin + '/#/lists')
-  await desktop.locator('button ::-p-text(Sync to phone)').click()
+  await desktop.goto(origin + '/lists/manage')
+  await desktop.locator('.list-manage-view .sync-send-entry').click()
   const fps = '.qr-rate .fluent-select'
   await desktop.waitForFunction(selector => document.querySelector(selector)?.textContent.includes('10 FPS'), {}, fps)
   await desktop.click(fps)
@@ -107,32 +108,27 @@ try {
       },
     })
   }, frames)
-  await phone.goto(origin + '/#/lists')
-  const nav = '.mobile-nav button[aria-controls="main-navigation"]'
-  const scan = '#main-navigation a[href="#/sync/receive"]'
-  await phone.waitForSelector(nav, { visible: true })
-  assert.equal(await phone.$('.mobile-nav a[href="#/sync/receive"]'), null)
-  await phone.waitForSelector(scan, { hidden: true })
-  await phone.click(nav)
-  await phone.waitForSelector(scan, { visible: true })
-  await phone.keyboard.press('Escape')
-  await phone.waitForSelector('#main-navigation', { hidden: true })
-  await phone.click(nav)
-  await phone.click(scan)
+  await phone.goto(origin + '/lists/manage')
+  const receiveEntry = '.list-manage-view .sync-receive-entry'
+  await phone.waitForSelector(receiveEntry, { visible: true })
+  await phone.click(receiveEntry)
   await phone.waitForFunction(() => document.querySelector('.qr-error[role="alert"]')?.textContent.includes('permission was denied'))
   assert.ok(await phone.$eval('.qr-send-from-device', el => el.getBoundingClientRect().height >= 43.5))
   await phone.locator('button ::-p-text(Start camera)').click()
   await phone.waitForFunction(() => window.focusRequests[0]?.mode === 'continuous')
   await phone.locator('button ::-p-text(Refocus)').click()
   assert.deepEqual(await phone.evaluate(() => window.focusRequests.slice(0, 2)), [
-    {width: 1280, mode: 'continuous'}, {width: 1280, mode: 'single-shot'}
+    {mode: 'continuous'}, {width: 1280, mode: 'single-shot'}
   ])
   await phone.waitForSelector('.qr-success')
-  await phone.waitForFunction(() => location.hash === '#/lists' && document.querySelectorAll('.person-item').length === 100)
+  await phone.waitForFunction(() => location.pathname === '/lists' && document.querySelectorAll('.person-item').length === 100)
   assert.equal(await phone.$eval('.person-cn', el => el.textContent), roster.names[0].cn)
-  assert.deepEqual(await phone.evaluate(id => JSON.parse(localStorage.getItem('lists'))[id], roster.id), roster)
+  assert.deepEqual(await phone.evaluate(id => {
+    const stored = JSON.parse(localStorage.getItem('lists'))[id]
+    return { id: stored.id, name: stored.name, groups: stored.groups, names: stored.names }
+  }, roster.id), roster)
   assert.equal(await phone.evaluate(() => window.cameraRequest.video.facingMode.ideal), 'environment')
-  assert.equal(await phone.evaluate(() => window.cameraRequest.video.width.ideal), 1280)
+  assert.equal(await phone.evaluate(() => window.cameraRequest.video.width.ideal), 1920)
   assert.equal(await phone.evaluate(() => window.cameraTracks[0].readyState), 'ended')
   await phone.reload()
   await phone.waitForFunction(() => document.querySelectorAll('.person-item').length === 100)

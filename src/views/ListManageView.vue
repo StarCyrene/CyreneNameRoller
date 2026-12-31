@@ -76,6 +76,19 @@
       </FluentButton>
     </FluentCard>
 
+    <!-- 同步 -->
+    <FluentCard class="sync-section">
+      <h2 class="section-title">{{ lang === 'en' ? 'Sync' : '同步' }}</h2>
+      <div class="sync-actions">
+        <FluentButton class="sync-send-entry" variant="secondary" size="sm" @click="router.push({ name: 'QRSend', query: { kind: 'names' } })">
+          <FluentIcon icon="qr-code-20-regular" :width="14" /> {{ lang === 'en' ? 'Sync to phone' : '同步到手机' }}
+        </FluentButton>
+        <FluentButton class="sync-receive-entry" variant="secondary" size="sm" @click="router.push({ name: 'QRReceive' })">
+          <FluentIcon icon="camera-20-regular" :width="14" /> {{ lang === 'en' ? 'Scan to receive' : '扫码接收' }}
+        </FluentButton>
+      </div>
+    </FluentCard>
+
     <FluentModal v-model="showExportModal" :title="lang === 'en' ? 'Export list' : '导出名单'">
       <div class="export-form">
         <div class="export-list-name">{{ pendingExportList?.name }}</div>
@@ -379,6 +392,17 @@ async function importList() {
 /* 导入名单 */
 .import-section {
   flex-shrink: 0;
+}
+
+/* 同步 */
+.sync-section {
+  flex-shrink: 0;
+}
+
+.sync-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .export-form { display: flex; flex-direction: column; gap: 10px; }

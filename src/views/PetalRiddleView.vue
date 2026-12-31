@@ -14,38 +14,44 @@
             <circle r="4.5"/>
           </g>
         </svg>
-        <div class="note-center">
-          <template v-if="!puzzle">
+        <div class="note-center" ref="noteRoot">
+          <div v-if="!puzzle" class="note-state">
             <svg class="sealed-letter" viewBox="0 0 160 108" fill="none" aria-hidden="true">
               <rect x="7" y="20" width="146" height="80" rx="5" />
               <path d="M9 96L58 58M151 96L102 58M9 24L74 65Q80 70 86 65L151 24" />
               <g transform="translate(81 63)" class="ink-flower">
-                <ellipse v-for="n in 5" :key="n" cx="0" cy="-6" rx="4.8" ry="8" :transform="'rotate(' + (n - 1) * 72 + ')'" /><circle r="3"/>
+                <ellipse v-for="n in 5" :key="n" cx="0" cy="-6" rx="4.8" ry="8" :transform="'rotate(' + (n - 1) * 72 + ')'" /><circle r="3" />
               </g>
             </svg>
             <strong class="note-title">{{ en ? 'A name, sealed in petals' : '花瓣下，藏着谁？' }}</strong>
-          </template>
-          <template v-else-if="phase === 'playing'">
+          </div>
+          <div v-else-if="phase === 'playing'" class="note-state">
             <span class="note-to">{{ en ? 'To the one whose name has…' : '寄给一位，名字里有……' }}</span>
             <div class="letter-tiles" :aria-label="en ? 'Hidden name' : '藏起的名字'">
               <template v-for="(letter, i) in puzzle.letters" :key="i">
                 <span v-if="!letter.trim()" class="letter-space"> </span>
-                <span v-else-if="hints.includes(i)" class="letter-tile lifted" translate="no">{{ letter }}</span>
-                <button v-else type="button" class="letter-tile" :disabled="nextHint === null"
+                <span v-else-if="hints.includes(i)" class="letter-tile lifted" :data-index="i" translate="no"><span class="result-gradient-text">{{ letter }}</span></span>
+                <button v-else type="button" class="letter-tile" :data-index="i" :disabled="nextHint === null"
                   :aria-label="(en ? 'Uncover character ' : '揭开第 ') + (i + 1) + (en ? '' : ' 个字')" @click="lift(i)">
                   <i class="petal" aria-hidden="true"></i>
                 </button>
               </template>
             </div>
             <p>{{ en ? puzzle.positions.length + ' characters' : '名字共有 ' + puzzle.positions.length + ' 个字' }}<template v-if="puzzle.initial"> · {{ en ? 'English initial: ' : '英文名首字母：' }}<span translate="no">{{ puzzle.initial }}</span></template></p>
-          </template>
-          <template v-else>
-            <span class="note-to">{{ en ? 'Delivered to' : '此笺寄予' }}</span>
+          </div>
+          <div v-else class="note-state note-state--solved" :class="{ 'is-revealing': revealing, 'is-bloomed': bloomed }">
+            <div class="note-bloom" aria-hidden="true"><i v-for="n in 6" :key="n" :style="{ '--i': n - 1 }" /></div>
+            <span class="note-to result-gradient-text">{{ en ? 'Delivered to' : '此笺寄予' }}</span>
             <strong class="note-title recipient result-gradient-text"><VerifiedResult :receipt="receipt" :index="0" :presentation="presentation" /></strong>
-            <p v-if="otherName" translate="no">{{ otherName }}</p>
-            <p v-if="puzzle.rosterNumber">{{ en ? 'No. ' + puzzle.rosterNumber + ' on this list' : '名单中的第 ' + puzzle.rosterNumber + ' 位' }}</p>
-          </template>
+            <p v-if="otherName" class="result-gradient-text" translate="no">{{ otherName }}</p>
+            <p v-if="puzzle.rosterNumber" class="result-gradient-text">{{ en ? 'No. ' + puzzle.rosterNumber + ' on this list' : '名单中的第 ' + puzzle.rosterNumber + ' 位' }}</p>
+          </div>
         </div>
+        <Teleport to="body">
+          <div v-if="ghosts.length" ref="ghostRoot" class="reveal-ghosts" aria-hidden="true">
+            <span v-for="(g, i) in ghosts" :key="i" class="reveal-ghost" :style="g.style"><span class="result-gradient-text">{{ g.letter }}</span></span>
+          </div>
+        </Teleport>
         <span class="note-foot">{{ en ? 'From' : '来信自' }} · <span translate="no">{{ names.currentList?.name || '—' }}</span></span>
       </article>
     </div>
@@ -92,6 +98,7 @@ import { dataBridge } from '../utils/dataBridge.js'
 import { normalizeCyreneBalanceSettings } from '../utils/cyrene-balance.js'
 import { createPetalRiddle, matchesPetalGuess, nextPetal } from '../utils/petalRiddle.mjs'
 import VerifiedResult from '../components/roller/VerifiedResult.vue'
+import { announceDrawResult } from '../plugins/coreDraw.js'
 
 const names = useNamesStore()
 const settings = useSettingsStore()
@@ -111,7 +118,13 @@ const noteNumber = ref(0)
 const attempts = ref(0)
 const feedback = ref('')
 const error = ref('')
+const noteRoot = ref(null)
+const ghostRoot = ref(null)
+const ghosts = ref([])
+const revealing = ref(false)
+const bloomed = ref(false)
 let generation = 0
+let revealToken = 0
 const nextHint = computed(() => puzzle.value ? nextPetal(puzzle.value, hints.value) : null)
 const deskStatus = computed(() => {
   if (phase.value === 'solved') return en.value ? 'Note delivered' : '花笺已送达'
@@ -127,7 +140,6 @@ const status = computed(() => {
   if (feedback.value === 'correct') return en.value ? 'You found the recipient!' : '猜中了，花笺送到啦！'
   if (feedback.value === 'opened') return en.value ? 'The note is open.' : '花笺已展开，谜底就在笺上。'
   if (feedback.value === 'miss') return en.value ? 'Not quite. Try another name. (' + attempts.value + ')' : '还没猜中，可以再试一次。已试 ' + attempts.value + ' 次。'
-  if (phase.value === 'playing' && nextHint.value === null) return en.value ? 'One character remains. Guess or reveal the name.' : '最后一个字留给你猜，也可以直接揭晓。'
   if (phase.value === 'playing') return en.value ? hints.value.length + ' petals lifted. Guess when you’re ready.' : '已揭开 ' + hints.value.length + ' 瓣。想好就写下名字吧。'
   if (!names.isLoaded) return en.value ? 'Loading names…' : '正在载入名单…'
   return ''
@@ -135,11 +147,15 @@ const status = computed(() => {
 
 function reset() {
   generation++
+  revealToken++
   busy.value = false
   phase.value = 'idle'
   receipt.value = null
   puzzle.value = null
   hints.value = []
+  ghosts.value = []
+  revealing.value = false
+  bloomed.value = false
   guess.value = feedback.value = error.value = ''
   attempts.value = 0
 }
@@ -174,8 +190,10 @@ async function start() {
 }
 function lift(index) {
   if (phase.value !== 'playing' || nextHint.value === null || !puzzle.value.positions.includes(index) || hints.value.includes(index)) return
-  hints.value = [...hints.value, index]
+  const next = [...hints.value, index]
+  hints.value = next
   feedback.value = ''
+  if (puzzle.value.positions.every(position => next.includes(position))) finish(false)
 }
 function submitGuess() {
   if (phase.value !== 'playing' || !guess.value.trim()) return
@@ -183,22 +201,137 @@ function submitGuess() {
   if (matchesPetalGuess(puzzle.value, guess.value)) finish(true)
   else { feedback.value = 'miss'; guessInput.value?.select() }
 }
+function viewportScale() {
+  const host = noteRoot.value?.closest?.('.app-layout')
+  const transform = host ? getComputedStyle(host).transform : ''
+  if (!transform || transform === 'none' || typeof DOMMatrixReadOnly === 'undefined') return 1
+  const scale = new DOMMatrixReadOnly(transform).a
+  return scale > 0 ? scale : 1
+}
+
+function motionAllowed() {
+  if (typeof window === 'undefined' || typeof Element === 'undefined' || typeof Element.prototype.animate !== 'function') return false
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false
+  return !noteRoot.value?.closest?.('.perf-no-anim')
+}
+
+function graphemeRects(el) {
+  const text = el?.textContent || ''
+  const node = [...(el?.childNodes || [])].find(child => child.nodeType === 3 && child.textContent.trim())
+  if (!node) return []
+  const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null
+  const parts = segmenter ? Array.from(segmenter.segment(text), part => part.segment) : Array.from(text)
+  const rects = []
+  let offset = 0
+  const range = document.createRange()
+  for (const part of parts) {
+    range.setStart(node, offset)
+    range.setEnd(node, offset + part.length)
+    const rect = range.getBoundingClientRect()
+    rects.push(rect.width || rect.height ? rect : null)
+    offset += part.length
+  }
+  return rects
+}
+
+// 揭晓时：字块边框先淡掉，剩下的字各自飞向结果名字里自己的位置并放大。
+async function playReveal() {
+  const token = ++revealToken
+  const riddle = puzzle.value
+  if (!riddle) return
+  try {
+    if (!motionAllowed()) return
+    revealing.value = true
+    await animateReveal(riddle, token)
+  } catch {
+    // 字块测量或动画失败时，直接显示谜底。
+  } finally {
+    if (token === revealToken && revealing.value) {
+      ghosts.value = []
+      revealing.value = false
+      bloomed.value = true
+    }
+  }
+}
+
+async function animateReveal(riddle, token) {
+  // Vue 更新谜底前先量出旧字块的位置，更新后再量结果文字。
+  const fromRects = new Map()
+  const tiles = noteRoot.value?.querySelectorAll('.letter-tile') || []
+  tiles.forEach(el => {
+    const index = Number(el.dataset.index)
+    if (Number.isInteger(index)) fromRects.set(index, el.getBoundingClientRect())
+  })
+  if (!fromRects.size) return
+  const scale = viewportScale()
+  const rawFont = parseFloat(getComputedStyle(tiles[0]).fontSize) || 0
+  const tileFont = rawFont ? (rawFont * scale) + 'px' : ''
+
+  await nextTick()
+  if (token !== revealToken || !noteRoot.value) return
+  const nameEl = noteRoot.value.querySelector('.recipient .verified-result > span')
+  const targets = graphemeRects(nameEl)
+  if (targets.length !== riddle.letters.length) return
+  const targetSize = parseFloat(getComputedStyle(nameEl).fontSize) || 0
+  const baseSize = (parseFloat(tileFont) || 0) / (viewportScale() || 1)
+  const ratio = targetSize && baseSize ? targetSize / baseSize : 1
+  const items = []
+  riddle.positions.forEach(index => {
+    const from = fromRects.get(index)
+    const to = targets[index]
+    if (!from || !to) return
+    items.push({
+      letter: riddle.letters[index],
+      style: { left: from.left + 'px', top: from.top + 'px', width: from.width + 'px', height: from.height + 'px', fontSize: tileFont },
+      dx: (to.left + to.width / 2) - (from.left + from.width / 2),
+      dy: (to.top + to.height / 2) - (from.top + from.height / 2),
+      ratio
+    })
+  })
+  if (!items.length) return
+  ghosts.value = items
+  await nextTick()
+  if (token !== revealToken || !ghostRoot.value) return
+  const els = [...ghostRoot.value.children]
+  if (els.length !== items.length) return
+  const fades = els.map((el, k) => {
+    const cs = getComputedStyle(el)
+    return el.animate([
+      { backgroundColor: cs.backgroundColor, borderColor: cs.borderTopColor, borderBottomColor: cs.borderBottomColor },
+      { backgroundColor: 'transparent', borderColor: 'transparent', borderBottomColor: 'transparent' }
+    ], { duration: 220, delay: k * 24, easing: 'ease-out', fill: 'forwards' }).finished.catch(() => {})
+  })
+  await Promise.all(fades)
+  if (token !== revealToken) return
+  const moves = els.map((el, k) => el.animate([
+    { transform: 'translate(0, 0) scale(1)' },
+    { transform: `translate(${items[k].dx}px, ${items[k].dy}px) scale(${items[k].ratio})` }
+  ], { duration: 520, delay: k * 45, easing: 'cubic-bezier(.22,.9,.24,1)', fill: 'forwards' }).finished.catch(() => {}))
+  await Promise.all(moves)
+}
+
 function finish(correct) {
   if (phase.value !== 'playing') return
   phase.value = 'solved'
   feedback.value = correct ? 'correct' : 'opened'
+  void playReveal()
   const draw = receipt.value
   plugins.dispatchEvent('roller:item-result', { ...draw, index: 0, result: draw.results[0] })
   plugins.dispatchEvent('roller:result', draw)
+  // 开笺时已经记过一次点名；CCIC 通知等谜底揭晓再发，免得提前剧透。
+  const revealName = draw?.results?.[0]?.name || ''
+  if (revealName) void announceDrawResult([revealName])
 }
 </script>
 
 <style scoped>
-.riddle-view {
+.riddle-view, .reveal-ghosts {
   --paper: color-mix(in srgb, var(--bg-card-solid) 91%, #efcda2);
-  --ink: var(--text-primary);
   --rose: color-mix(in srgb, var(--accent-dark) 65%, var(--text-primary));
   --rule: color-mix(in srgb, var(--rose) 24%, transparent);
+}
+.riddle-view {
+  --ink: var(--text-primary);
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, .45fr);
   align-items: stretch; gap: clamp(18px, 3cqi, 52px);
   width: 100%; min-height: 100%; padding: clamp(14px, 3.6cqi, 54px);
@@ -213,26 +346,34 @@ function finish(correct) {
 .flower-note::before { content: ''; position: absolute; inset: 7px; pointer-events: none; border: 1px solid var(--rule); }
 .postmark { display: flex; align-items: center; gap: 6px; z-index: 1; align-self: flex-end; color: var(--rose); font: 600 11px/1.3 var(--font-ui); letter-spacing: .07em; }
 .postmark i { border-block: 1px solid var(--rule); width: 23px; height: 4px; }
-.postmark b { padding: 4px 6px; border: 1px dotted var(--rose); border-radius: 50%; font: italic 15px/1.1 Georgia, serif; }
+.postmark b { padding: 4px 6px; border: 1px dotted var(--rose); border-radius: 50%; font: italic 15px/1.1 var(--font-display); }
 .botanical { pointer-events: none; position: absolute; bottom: -6%; left: -3%; width: 38%; max-height: 68%; color: color-mix(in srgb, #66886b 70%, var(--text-secondary)); opacity: .53; }
 .ink-flower :is(path, ellipse) { stroke: var(--rose); stroke-width: .8; fill: color-mix(in srgb, var(--accent-light) 50%, var(--paper)); }
 .ink-flower circle { fill: var(--rose); }
 .note-center { z-index: 1; display: flex; flex: 1; flex-direction: column; justify-content: center; align-items: center; gap: 14px; padding: 28px 9px; text-align: center; overflow-wrap: anywhere; }
+.note-state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; width: 100%; text-align: center; }
+.note-state--solved { position: relative; }
+.note-state--solved.is-revealing { opacity: 0; }
+.note-state--solved > :not(.note-bloom) { position: relative; z-index: 1; }
+.note-bloom { position: absolute; inset: 0; z-index: 0; display: grid; place-items: center; pointer-events: none; }
+.note-bloom i { position: absolute; width: 12px; height: 17px; border-radius: 80% 14% 75% 24%; background: linear-gradient(135deg, var(--accent-light), var(--rose)); opacity: 0; }
+.reveal-ghosts { position: fixed; inset: 0; z-index: 90; pointer-events: none; }
+.reveal-ghost { position: fixed; display: grid; place-items: center; box-sizing: border-box; background: var(--paper); border: 1px solid var(--rule); border-bottom: 2px solid var(--rose); border-radius: 4px; font-family: var(--font-display); font-weight: 600; line-height: 1.2; }
 .sealed-letter { width: min(55%, clamp(107px, 17cqi, 265px)); color: var(--rose); transform: rotate(-6deg); }
 .sealed-letter > :is(rect, path) { stroke: currentColor; stroke-width: 1.3; }
 .sealed-letter rect { fill: var(--paper); }
 .note-center p, .note-to { font-size: 13px; color: var(--text-secondary); }
-.note-title { font: 600 clamp(20px, 3.1cqi, 42px)/1.35 Georgia, 'Noto Serif SC', 'SimSun', serif; }
-.recipient { color: transparent; font-size: clamp(34px, 6.4cqi, 92px); max-width: 100%; }
+.note-title { font: 600 clamp(20px, 3.1cqi, 42px)/1.35 var(--font-display); }
+.recipient { color: transparent; font-size: calc(clamp(34px, 6.4cqi, 92px) * var(--name-font-factor, 1)); max-width: 100%; }
 .note-foot { z-index: 1; align-self: flex-end; max-width: 88%; overflow-wrap: anywhere; font-size: 11px; color: var(--text-secondary); }
 .letter-tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; width: 100%; }
-.letter-tile { display: grid; place-items: center; width: clamp(32px, 4.1cqi, 52px); height: clamp(39px, 4.7cqi, 61px); background: var(--paper); color: var(--ink); border: 1px solid var(--rule); border-bottom: 2px solid var(--rose); border-radius: 4px; font: 600 clamp(20px, 2.35cqi, 29px)/1.2 Georgia, 'SimSun', serif; }
+.letter-tile { display: grid; place-items: center; width: clamp(32px, 4.1cqi, 52px); height: clamp(39px, 4.7cqi, 61px); background: var(--paper); color: var(--ink); border: 1px solid var(--rule); border-bottom: 2px solid var(--rose); border-radius: 4px; font: 600 clamp(20px, 2.35cqi, 29px)/1.2 var(--font-display); }
 .letter-space { width: 6px; }
 button.letter-tile:not(:disabled) { cursor: pointer; }
 .petal { display: block; width: 14px; height: 20px; border-radius: 80% 14% 75% 24%; transform: rotate(18deg); background: linear-gradient(135deg, var(--accent-light), var(--rose)); opacity: .84; }
 .riddle-desk { display: grid; align-self: center; min-width: 0; gap: 16px; color: var(--ink); background: var(--bg-card); border: 1px solid var(--rule); border-radius: var(--radius-xl); padding: clamp(16px, 2.2cqi, 30px); }
 .desk-kicker { display: inline-block; margin-bottom: 6px; font-size: 12px; font-weight: 650; color: var(--rose); }
-.riddle-desk h1 { font: 650 clamp(26px, 3.5vw, 38px)/1.2 Georgia, 'Noto Serif SC', 'SimSun', serif; }
+.riddle-desk h1 { font: 650 clamp(26px, 3.5vw, 38px)/1.2 var(--font-display); }
 .riddle-desk header p { margin-top: 10px; }
 .riddle-desk header p, .record-note, .game-status { color: var(--text-secondary); line-height: 1.65; font-size: 14px; }
 .list-row, .guess-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; font: 600 13px var(--font-ui); }
@@ -255,6 +396,7 @@ button.letter-tile:not(:disabled) { cursor: pointer; }
   .riddle-view { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; padding: 12px 13px 20px; }
   .flower-note { min-height: clamp(174px, 40cqh, 238px); padding: 13px; }
   .note-center { padding: 9px 5px; gap: 7px; }
+  .note-state { gap: 7px; }
   .sealed-letter { width: 96px; }
   .riddle-desk { gap: 10px; padding: 14px; }
   .desk-kicker { margin-bottom: 3px; }
@@ -263,6 +405,9 @@ button.letter-tile:not(:disabled) { cursor: pointer; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .riddle-view:not(:is(.perf-no-anim *)) .lifted { animation: lift-petal .25s ease-out; }
+  .riddle-view:not(:is(.perf-no-anim *)) .note-state--solved { transition: opacity .3s ease; }
+  .riddle-view:not(:is(.perf-no-anim *)) .note-state--solved.is-bloomed .note-bloom i { animation: bloom-petal .95s ease-out calc(var(--i) * 45ms) both; }
   @keyframes lift-petal { from { opacity: .35; transform: translateY(3px); } }
+  @keyframes bloom-petal { 0% { opacity: 0; transform: rotate(calc(var(--i) * 60deg)) translateY(-8px) scale(.35); } 25% { opacity: .9; } 100% { opacity: 0; transform: rotate(calc(var(--i) * 60deg)) translateY(-78px) scale(1); } }
 }
 </style>

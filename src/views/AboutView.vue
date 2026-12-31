@@ -11,7 +11,7 @@
       </div>
 
       <h2 class="app-name">{{ APP_NAME }}</h2>
-      <p class="app-version">{{ APP_VERSION }}</p>
+      <p class="app-version">{{ APP_VERSION_PREFIX }}{{ APP_VERSION }} · build:{{ APP_BUILD }} · {{ APP_PLATFORM }}</p>
       <p class="app-desc">{{ lang === 'en' ? 'A random name picker with Fluent Design' : '一个采用 Fluent Design 的随机点名器' }}</p>
 
 <div class="about-divider" />
@@ -104,11 +104,7 @@
       </div>
 
       <div class="about-section">
-        <p class="icp-link">
-          <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener">渝ICP备2026035663号</a>
-          <br>
-          <a href="https://icp.gov.moe/?keyword=20260093" target="_blank" rel="noopener">萌ICP备20260093号</a>
-        </p>
+        <IcpFilingLink />
       </div>
     </FluentCard>
   </div>
@@ -117,9 +113,10 @@
 <script setup>
 import { computed, inject } from 'vue'
 import { useRouter } from 'vue-router'
+import IcpFilingLink from '../components/IcpFilingLink.vue'
 import { useSettingsStore } from '../stores/settings.js'
 import { t } from '../utils/i18n.js'
-import { APP_VERSION, APP_NAME } from '../utils/version.js'
+import { APP_VERSION, APP_VERSION_PREFIX, APP_BUILD, APP_PLATFORM, APP_NAME } from '../utils/version.js'
 import { openExternal } from '../utils/openExternal.js'
 import { pointerEffectsKey } from '../composables/usePointerEffects.js'
 import swarmLicense from '../../packages/swarm-cursors-vue/LICENSE?raw'
@@ -368,7 +365,7 @@ function openLink(url) { openExternal(url) }
   margin-bottom: 4px;
 }
 
-.about-section a {
+.about-section a:not(.icp-filing) {
   color: var(--accent);
   font-size: 14px;
 }
@@ -379,12 +376,8 @@ function openLink(url) { openExternal(url) }
   margin-top: 4px;
 }
 
-.icp-link {
+.about-section .icp-filing {
   margin-top: 8px;
-}
-
-.icp-link a {
-  font-size: 12px;
   color: var(--text-muted);
 }
 

@@ -39,13 +39,17 @@ function localEntries(storage) {
 }
 
 export const dataBridge = {
-  async load(key) {
+  async load(key, { strict = false, validate } = {}) {
     // Tauri
     if (isTauri()) {
       try {
-        const val = await tauriAPI.storageGet(key)
+        const val = strict
+          ? await tauriAPI.invokeStrict('storage_get', { key })
+          : await tauriAPI.storageGet(key)
+        if (val != null) validate?.(val)
         return val ?? null
       } catch (e) {
+        if (strict) throw e
         console.warn(`[dataBridge] Tauri load failed for "${key}":`, e)
         return null
       }
@@ -57,13 +61,20 @@ export const dataBridge = {
       const raw = localStorage.getItem(key)
       if (raw != null) {
         const parsed = JSON.parse(raw)
+        validate?.(parsed)
         // 顺手补一份到 IndexedDB，供容量不足或清理缓存后兜底。
         void idbSet(key, parsed)
         return parsed
       }
       const stored = await idbGet(key)
-      return stored === undefined ? null : (stored ?? null)
-    } catch {
+      // 没有 IndexedDB 的浏览器仍可只用 localStorage；打开失败则不能判定记录不存在。
+      if (strict && globalThis.indexedDB && !isIndexedDbAvailable()) {
+        throw new Error('IndexedDB open failed')
+      }
+      if (stored !== undefined) validate?.(stored)
+      return stored ?? null
+    } catch (error) {
+      if (strict) throw error
       return null
     }
   },

@@ -6,18 +6,21 @@ export const pointsQuickMenu = reactive({
   open: false,
   x: 0,
   y: 0,
+  anchor: null,
   target: null
 })
 
 export function closePointsQuickMenu() {
   pointsQuickMenu.open = false
   pointsQuickMenu.target = null
+  pointsQuickMenu.anchor = null
 }
 
-export function openPointsQuickMenu({ target, x, y }) {
+export function openPointsQuickMenu({ target, x, y, anchor = null }) {
   pointsQuickMenu.target = target
   pointsQuickMenu.x = x
   pointsQuickMenu.y = y
+  pointsQuickMenu.anchor = anchor
   pointsQuickMenu.open = true
 }
 
@@ -41,7 +44,9 @@ export function usePointsNameClick() {
     openPointsQuickMenu({
       target: { kind: personId ? 'person' : 'group', id, name },
       x,
-      y
+      y,
+      // 菜单按名字的外框避让，不能只按点击坐标贴边。
+      anchor: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, width: rect.width, height: rect.height }
     })
   }
 

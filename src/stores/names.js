@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { dataBridge } from '../utils/dataBridge.js'
+import { reportError, setSensitiveValueProvider } from '../utils/errorReporting.js'
 
 const DEFAULT_LIST_ID = 'default'
 
@@ -37,6 +38,17 @@ export const useNamesStore = defineStore('names', () => {
   const revision = ref(0)
   let saveQueue = Promise.resolve()
   let initializing
+
+  setSensitiveValueProvider(() => {
+    const values = new Set()
+    for (const list of Object.values(nameLists.value || {})) {
+      for (const person of list?.names || []) {
+        if (person?.cn) values.add(person.cn)
+        if (person?.en) values.add(person.en)
+      }
+    }
+    return [...values]
+  })
 
   const currentList = computed(() => {
     return nameLists.value[currentListId.value] || nameLists.value[DEFAULT_LIST_ID] || getDefaultList()
@@ -151,6 +163,7 @@ export const useNamesStore = defineStore('names', () => {
       await save()
     } catch (e) {
       console.error('[names] initialize failed:', e)
+      reportError(e, { tags: { source: 'store_init', store: 'names' } })
       nameLists.value = {
         [DEFAULT_LIST_ID]: {
           id: DEFAULT_LIST_ID,

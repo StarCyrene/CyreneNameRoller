@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { dataBridge } from '../utils/dataBridge.js'
+import { reportError } from '../utils/errorReporting.js'
 import { useNamesStore } from './names.js'
 
 export const useRecordsStore = defineStore('records', () => {
@@ -46,6 +47,7 @@ export const useRecordsStore = defineStore('records', () => {
       }
     } catch (e) {
       console.error('[records] initialize failed:', e)
+      reportError(e, { tags: { source: 'store_init', store: 'records' } })
     }
     isLoaded.value = true
   }

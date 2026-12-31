@@ -11,13 +11,20 @@ import './assets/global.css'
 import { isTauri, tauriAPI } from './utils/tauriAPI.js'
 import { loadSafeModeStatus } from './plugins/safeMode.js'
 import { getCoreClient } from './core/client.js'
+import { installEarlyErrorBuffer, reportError } from './utils/errorReporting.js'
+import { initSentry } from './utils/sentry.js'
 
 import fluentIcons from 'virtual:fluent-icons'
 addCollection(fluentIcons)
+installEarlyErrorBuffer()
 
 if (typeof window !== 'undefined') {
   window.addEventListener('vite:preloadError', event => {
     event.preventDefault()
+    const preloadError = event?.payload instanceof Error
+      ? event.payload
+      : new Error(event?.payload?.message || 'Failed to preload a code chunk')
+    reportError(preloadError, { tags: { source: 'vite_preload_error' } })
     const reloadKey = 'cyrene:stale-chunk-reload'
     const lastReload = Number(sessionStorage.getItem(reloadKey) || 0)
     if (Date.now() - lastReload < 30000) return
@@ -46,11 +53,15 @@ async function configureServiceWorker() {
     sessionStorage.removeItem(reloadKey)
     return
   }
-  window.addEventListener('load', () => navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js').catch(() => {}), { once: true })
+  window.addEventListener('load', () => navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js').catch(error => {
+    reportError(error, { tags: { source: 'service_worker_register' } })
+  }), { once: true })
 }
 
 async function bootstrap() {
-  await configureServiceWorker().catch(() => {})
+  await configureServiceWorker().catch(error => {
+    reportError(error, { tags: { source: 'service_worker' } })
+  })
   const safeModeStatus = await loadSafeModeStatus({
     platform: isTauri() ? 'tauri' : 'web',
     baseUrl: import.meta.env.BASE_URL,
@@ -68,7 +79,11 @@ async function bootstrap() {
   app.use(pinia)
   app.use(router)
   app.use(VueFluentWidgets)
+  initSentry({ app, router, enabled: settingsStore.settings.diagnosticsEnabled !== false })
   app.mount('#app')
 }
 
-bootstrap()
+bootstrap().catch(error => {
+  reportError(error, { tags: { source: 'bootstrap' } })
+  console.error(error)
+})

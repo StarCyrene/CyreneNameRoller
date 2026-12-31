@@ -16,7 +16,7 @@
       </svg>
       <div class="light-holder" role="status" aria-live="polite" aria-atomic="true">
         <span>{{ current ? (en ? 'Holding the light' : '此刻，灯在') : (en ? 'Before the first light' : '第一盏灯') }}</span>
-        <strong v-if="current" class="relay-headline" :key="current.id" translate="no" :data-points-person="current.isGroup ? null : current.id" :data-points-group="current.isGroup ? current.id : null" :data-points-name="displayName(current)">{{ displayName(current) }}</strong>
+        <strong v-if="current" class="relay-headline" :key="current.id" translate="no" :data-points-person="current.isGroup ? null : current.id" :data-points-group="current.isGroup ? current.id : null" :data-points-name="displayName(current)"><span class="result-gradient-text">{{ displayName(current) }}</span></strong>
         <strong v-else class="relay-headline">{{ en ? 'Who goes first?' : '谁来点亮？' }}</strong>
         <small>{{ rounds.turns.length }} / {{ rounds.relayLimit }} · {{ en ? 'turns' : '本轮人数' }}</small>
       </div>
@@ -27,7 +27,7 @@
         <h2 id="relay-log-title">{{ complete ? (en ? 'Round complete' : '本轮传灯完成') : (en ? 'Path of the light' : '灯走过的路') }}</h2>
         <ol v-if="current" ref="trail" class="relay-trail" tabindex="0" role="list" aria-labelledby="relay-log-title">
           <li v-for="(person,i) in rounds.turns" :key="person.id" :aria-current="i === rounds.turns.length - 1 ? 'step' : undefined">
-            <span aria-hidden="true">{{ i+1 }}</span><strong translate="no">{{ displayName(person) }}</strong>
+            <span aria-hidden="true">{{ i+1 }}</span><strong translate="no" :data-points-person="person.isGroup ? null : person.id" :data-points-group="person.isGroup ? person.id : null" :data-points-name="displayName(person)"><span class="result-gradient-text">{{ displayName(person) }}</span></strong>
           </li>
         </ol>
         <p v-else class="classroom-caption">{{ en ? 'Names will appear here in the order they receive the light.' : '第一盏灯亮起后，名字会按接到灯的顺序留在这里。' }}</p>
@@ -80,7 +80,7 @@ function advance() {
 .relay-stage { position:relative; isolation:isolate; display:grid; align-content:center; justify-items:center; gap:clamp(8px,2.25cqi,30px); min-height:clamp(220px,49cqh,550px); overflow:hidden; background:radial-gradient(ellipse at 50% 36%,color-mix(in srgb,var(--accent) 20%,transparent),transparent 72%),var(--bg-card-solid) !important; }
 .firefly-art { width:min(85%,clamp(115px,24cqi,315px)); color:var(--accent-dark); flex:none; }
 .light-holder { width:100%; min-width:0; text-align:center; display:grid; gap:8px; }
-.light-holder span,.light-holder small { color:var(--text-secondary); font-size:14px; }
+.light-holder > span,.light-holder > small { color:var(--text-secondary); font-size:14px; }
 .light-holder strong { font:700 clamp(25px,5.2cqi,76px)/1.16 var(--font-display); overflow-wrap:anywhere; animation:pass-glow .45s ease-out; }
 .relay-meter { position:absolute; inset:auto 0 0; height:4px; background:var(--border-subtle); }.relay-meter i { display:block;height:100%;background:var(--accent);transition:width .3s; }
 .relay-sidebar { display:flex; flex-direction:column; justify-content:space-between; gap:12px; min-width:0; }
@@ -97,7 +97,7 @@ function advance() {
 .relay-trail li { display:flex;align-items:center;gap:8px;padding:5px 10px 5px 5px;border:1px solid var(--border-default);border-radius:var(--radius-md);overflow-wrap:anywhere;min-width:0; }
 .relay-trail li[aria-current="step"] { border-color:var(--border-strong);background:var(--bg-hover); }
 .relay-trail strong { font-size:clamp(14px,1.1cqi,17px); min-width:0; }
-.relay-trail span { display:grid;place-items:center;min-width:24px;height:24px;border-radius:50%;background:var(--bg-hover);font-size:12px;color:var(--text-secondary); }
+.relay-trail li > span { display:grid;place-items:center;min-width:24px;height:24px;border-radius:50%;background:var(--bg-hover);font-size:12px;color:var(--text-secondary); }
 @container roller-panel (min-width:721px) and (min-height:450px) {
   .relay-sheet.classroom-sheet { height:100%; grid-template-rows:auto minmax(0,1fr); }
   .relay-workbench { min-height:0; grid-template-rows:minmax(0,1fr); }

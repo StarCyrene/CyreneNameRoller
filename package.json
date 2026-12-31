@@ -24,6 +24,7 @@
   "dependencies": {
     "@iconify-json/fluent": "^1.2.10",
     "@iconify/vue": "^4.3.0",
+    "@sentry/vue": "^11.28.0",
     "@tauri-apps/api": "^2.11.1",
     "@tauri-apps/plugin-store": "^2.4.3",
     "gsap": "^3.15.0",
@@ -41,6 +42,7 @@
     "yaml": "^2.9.1"
   },
   "devDependencies": {
+    "@sentry/vite-plugin": "^11.28.0",
     "@tauri-apps/cli": "^2.11.4",
     "@vitejs/plugin-vue": "^5.2.4",
     "javascript-obfuscator": "^5.5.0",

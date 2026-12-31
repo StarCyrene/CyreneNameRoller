@@ -24,6 +24,6 @@ export function matchesPetalGuess(riddle, input) {
 
 export function nextPetal(riddle, revealed) {
   const hidden = riddle.positions.filter(i => !revealed.includes(i))
-  // Always leave one unknown until the player chooses to solve or open the note.
-  return hidden.length > 1 ? hidden[0] : null
+  // 每一个字（包括最后一个字）都可以点开看；全部揭开后返回 null。
+  return hidden.length ? hidden[0] : null
 }

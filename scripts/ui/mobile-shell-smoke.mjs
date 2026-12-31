@@ -10,8 +10,26 @@ const server = await preview({
 })
 const origin = 'http://127.0.0.1:' + server.httpServer.address().port
 const nav = '.mobile-nav button[aria-controls="main-navigation"]'
-const scan = '#main-navigation a[href="#/sync/receive"]'
+const receiveEntry = '.list-manage-view .sync-receive-entry'
 const send = '.qr-send-from-device'
+async function navigate(page, path) {
+  await page.evaluate(target => {
+    history.pushState(null, '', target)
+    window.dispatchEvent(new PopStateEvent('popstate'))
+  }, path)
+}
+async function waitForDrawer(page) {
+  await page.waitForFunction(() => {
+    const dock = document.querySelector('#main-navigation')
+    if (!dock) return false
+    const r = dock.getBoundingClientRect()
+    return r.width > 0 && r.left >= 0 && !dock.classList.contains('dock-drawer-enter-active') && !dock.classList.contains('dock-drawer-leave-active')
+  })
+}
+async function openScanEntry(page) {
+  await navigate(page, '/lists/manage')
+  await page.waitForSelector(receiveEntry, { visible: true })
+}
 let browser
 try {
   browser = await puppeteer.launch({
@@ -35,6 +53,7 @@ try {
       if (!localStorage.getItem('settings')) {
         localStorage.setItem('settings', JSON.stringify({ language: 'en', perfAnimations: false, uiScale: 100, uiScaleVersion: 2 }))
       }
+      localStorage.setItem('cyrene-name-roller:telemetry-notice-v1', '1')
       // Capture the real final splash frame on the render loop before its
       // brief exit; the slow headless screenshot transport won't affect it.
       const sample = () => {
@@ -50,9 +69,13 @@ try {
           return { left, right, top, bottom }
         }
         const textClip = root.querySelector('.text-clip')
+        const filing = root.querySelector('.splash-footer .icp-filing')
+        const link = rect(filing)
         window.finalSplash = {
           stage: rect(root), logo: rect(root.querySelector('.logo')), text: rect(root.querySelector('.brand-text')),
           footer: rect(root.querySelector('.splash-footer')), clip: rect(textClip),
+          filing: { ...link, href: filing.href, label: filing.innerText,
+            clickable: document.elementFromPoint((link.left + link.right) / 2, (link.top + link.bottom) / 2) === filing },
           scale: Number(getComputedStyle(root).getPropertyValue('--splash-scale'))
         }
       }
@@ -63,40 +86,49 @@ try {
     })
     await page.goto(origin + '/#/lists')
     await page.waitForFunction(() => window.finalSplash)
-    const { logo, text, stage, footer, clip, scale } = await page.evaluate(() => window.finalSplash)
+    const { logo, text, stage, footer, clip, scale, filing } = await page.evaluate(() => window.finalSplash)
+    assert.ok(filing.clickable && filing.left >= stage.left && filing.right <= stage.right && filing.bottom <= stage.bottom)
+    assert.equal(filing.href, 'https://beian.miit.gov.cn/')
+    assert.equal(filing.label, '渝ICP备2026035663号')
     assert.ok(logo.left >= stage.left + 8 && text.right <= stage.right - 8 && text.right <= clip.right + 1, JSON.stringify({ logo, text, stage, clip }))
     assert.ok(logo.top >= stage.top && Math.max(logo.bottom, text.bottom) <= footer.top + 1 && footer.bottom <= stage.bottom + 1)
     if (!viewport.hasTouch) {
       assert.equal(scale, 1.5)
-      await page.waitForSelector('.lists-view .desktop-scan-entry', { visible: true })
+      assert.equal(await page.$('.lists-view .desktop-scan-entry'), null)
+      await openScanEntry(page)
       assert.equal(await page.$(nav), null)
+      await navigate(page, '/about')
+      const aboutFiling = await page.waitForSelector('.about-view .icp-filing', { visible: true })
+      assert.deepEqual(await aboutFiling.evaluate(a => [a.innerText, a.href, a.target]), [filing.label, filing.href, '_blank'])
       await context.close()
-      console.log('Desktop splash keeps its 150% scale and roster retains its direct receive entry.')
+      console.log('Desktop splash keeps its 150% scale and list management hosts the sync entries.')
       continue
     }
     await page.waitForSelector(nav, { visible: true })
     assert.equal(await page.$('.mobile-nav a'), null)
-    await page.waitForSelector('.lists-view .desktop-scan-entry', { hidden: true })
-    await page.waitForSelector(scan, { hidden: true })
+    await page.waitForSelector(receiveEntry, { hidden: true })
     assert.equal(await page.$eval(nav, element => getComputedStyle(element).webkitTapHighlightColor), 'rgba(0, 0, 0, 0)')
     await page.tap(nav)
-    await page.waitForSelector(scan, { visible: true })
+    await waitForDrawer(page)
     if (viewport.width === 780) {
       assert.ok(await page.$eval('.phone-drawer .dock-primary', element => element.scrollHeight > element.clientHeight))
       await page.$eval('.phone-drawer .dock-primary', element => { element.scrollTop = element.scrollHeight })
-      assert.ok(await page.$eval('.phone-drawer [href="#/about"]', element => {
+      assert.ok(await page.$eval('.phone-drawer [href="/about"]', element => {
         const r = element.getBoundingClientRect()
         return element.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
       }))
       await page.$eval('.phone-drawer .dock-primary', element => { element.scrollTop = 0 })
     }
-    await page.tap(scan)
+    await page.tap(nav)
+    await page.waitForSelector('#main-navigation', { hidden: true })
+    await openScanEntry(page)
+    await page.tap(receiveEntry)
     await page.waitForSelector(send, { visible: true })
     assert.ok(await page.$eval(send, el => el instanceof HTMLButtonElement && el.getBoundingClientRect().height >= 44))
     await page.tap(send)
-    await page.waitForFunction(() => location.hash.startsWith('#/sync/send'))
+    await page.waitForFunction(() => location.pathname.startsWith('/sync/send'))
 
-    await page.evaluate(() => { location.hash = '/settings/appearance' })
+    await navigate(page, '/settings/appearance')
     const scaleInput = '.scale-input-wrap input'
     await page.waitForSelector(scaleInput)
     const scaleInputHeight = () => page.$eval(scaleInput, el => el.getBoundingClientRect().height)
@@ -114,15 +146,15 @@ try {
     await applyScale(85)
     const at85 = await scaleInputHeight()
     assert.ok(at85 < at100 - 2, JSON.stringify({ at85, at100 }))
-    await page.evaluate(() => { location.hash = '/sync/receive' })
+    await navigate(page, '/sync/receive')
     await page.waitForSelector(send, { visible: true })
     assert.ok(await page.$eval(send, el => el.getBoundingClientRect().height >= 43.9), 'Send stays a 44px touch target at 85%')
-    await page.evaluate(() => { location.hash = '/settings/appearance' })
+    await navigate(page, '/settings/appearance')
     await page.waitForSelector(scaleInput)
     await applyScale(120)
     const at120 = await scaleInputHeight()
     assert.ok(at120 > at100 + 2, JSON.stringify({ at100, at120 }))
-    await page.evaluate(() => { location.hash = '/roller' })
+    await navigate(page, '/roller')
     await page.waitForSelector('.tool-bar')
     async function assertRollerFits() {
       assert.ok(await page.evaluate(() => {

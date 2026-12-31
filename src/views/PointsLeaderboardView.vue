@@ -30,7 +30,7 @@
     <div class="points-body">
       <FluentCard class="podium-card">
         <div class="card-head">
-          <h2>{{ tr('领奖台', 'Podium') }}</h2>
+          <h2>{{ tr('前三名', 'Top 3') }}</h2>
           <span class="card-meta">{{ subjectLabel }}</span>
         </div>
         <PointsPodium :ranked="ranked" :lang="lang" :english-mode="englishMode" :unit="unit" />

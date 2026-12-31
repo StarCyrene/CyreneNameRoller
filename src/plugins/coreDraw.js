@@ -3,6 +3,15 @@ import { useCcicStore, readLessonSnapshot } from '../stores/ccic.js'
 
 const DRAW_ARGUMENTS = new Set(['listId', 'target', 'count', 'allowDuplicates', 'gender'])
 
+// 花笺与翻牌要等结果真正揭晓时才播报：记录一落盘就发 CCIC 通知，会把答案提前
+// 投到教室屏幕上（花笺还会直接剧透谜底）。这两种来源由对应页面在揭晓时调用
+// announceDrawResult，其余来源仍在抽取事务成功后自动播报。
+const DEFERRED_ANNOUNCE_SOURCES = new Set(['riddle', 'card'])
+
+export function shouldAutoAnnounceDraw(source) {
+  return !DEFERRED_ANNOUNCE_SOURCES.has(String(source || ''))
+}
+
 export function validateCoreDrawArgs(rawArgs = {}) {
   if (!rawArgs || typeof rawArgs !== 'object' || Array.isArray(rawArgs)) throw new Error('draw.execute 参数必须为对象')
   const unsupported = Object.keys(rawArgs).find(key => !DRAW_ARGUMENTS.has(key))
@@ -33,7 +42,9 @@ export async function commitCoreStateTransaction({ statisticsStore, recordsStore
   }
 
   // 事务成功后再播报，避免抽奖回滚却已经响过通知。
-  if (drawnNames.length) void announceDrawResult(drawnNames)
+  // 花笺 / 翻牌记录由页面在揭晓时播报，这里跳过。
+  const newestSource = recordsStore.records[0]?.source
+  if (drawnNames.length && shouldAutoAnnounceDraw(newestSource)) void announceDrawResult(drawnNames)
 }
 
 /**

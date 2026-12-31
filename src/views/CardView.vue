@@ -97,6 +97,7 @@ import { t } from '../utils/i18n.js'
 import { gsap } from 'gsap'
 import { runCardDeal } from '../utils/animation.js'
 import { appendCardReceipt, cardDisplayName, cardSessionKey, readCardTray, withCardSession } from '../utils/cardSessions.mjs'
+import { announceDrawResult } from '../plugins/coreDraw.js'
 
 const namesStore = useNamesStore()
 const settingsStore = useSettingsStore()
@@ -277,7 +278,7 @@ async function flipCard(index, operation = null, generation = operationGeneratio
         listId, personIds: [card.personId], operationId: globalThis.crypto?.randomUUID?.() || `card-${Date.now()}-${card.id}`
       }))
       if (!operationIsActive(generation)) return
-      activeOperation = { id: receipt.operationId, count: 1, index: 0, generation, receipt, globalState: {} }
+      activeOperation = { id: receipt.operationId, count: 1, index: 0, generation, receipt, globalState: { revealedCount: 0 } }
       card.operation = activeOperation
     } catch (error) {
       if (operationIsActive(generation)) showCardError(error)
@@ -290,9 +291,9 @@ async function flipCard(index, operation = null, generation = operationGeneratio
   nextTick(() => {
     if (operationIsActive(generation)) pluginsStore.startAnimation('card.flip', cardRefs.get(card.id))
   })
-  const globalState = activeOperation?.globalState || activeOperation
-  if (!globalState || !globalState.globalTriggered) {
-    if (globalState) globalState.globalTriggered = true
+  // 手动和自动翻牌共用本轮进度；上面的 card.flipped 检查保证每张牌只计一次。
+  const revealedCount = ++activeOperation.globalState.revealedCount
+  if (revealedCount === 1) {
     pluginsStore.startAnimation('global.transition', null, { variant: 'card' })
   }
   pluginsStore.dispatchEvent('card:item-result', {
@@ -302,10 +303,13 @@ async function flipCard(index, operation = null, generation = operationGeneratio
     listId: activeOperation.receipt.listId,
     result
   })
-  if (activeOperation.index === activeOperation.count - 1) {
+  if (revealedCount === activeOperation.count) {
     pluginsStore.dispatchEvent('card:result', {
       operationId: activeOperation.id, listId: activeOperation.receipt.listId, results: activeOperation.receipt.results
     })
+    // 翻牌在揭晓时发 CCIC 通知：多抽的牌一张一张翻开，等最后一张翻开再一次性播报全部结果。
+    const revealedNames = (activeOperation.receipt.results || []).map(item => item?.name).filter(Boolean)
+    if (revealedNames.length) void announceDrawResult(revealedNames)
   }
 }
 
@@ -338,12 +342,13 @@ async function quickDraw() {
     return
   }
   if (!operationIsActive(generation)) return
-  const operation = { id: receipt.operationId || operationId, count: cards.value.length, globalTriggered: false, generation, receipt }
-  cards.value.forEach((card, index) => { card.operation = { ...operation, index, globalState: operation } })
+  const operation = { id: receipt.operationId || operationId, count: cards.value.length, globalState: { revealedCount: 0 }, generation, receipt }
   cards.value.forEach((card, i) => {
+    const cardOperation = { ...operation, index: i }
+    card.operation = cardOperation
     scheduleOperation(generation, () => {
       revealCard(card, generation)
-      scheduleOperation(generation, () => flipCard(i, { ...operation, index: i, globalState: operation }, generation), 300 + i * 200)
+      scheduleOperation(generation, () => flipCard(i, cardOperation, generation), 300 + i * 200)
     }, i * 80)
   })
 }
@@ -396,18 +401,18 @@ onBeforeUnmount(() => {
 .card-view { padding: 32px; display: flex; flex-direction: column; align-items: center; min-height: 100%; }
 .card-title { font-family: var(--font-display); font-size: 28px; font-weight: 700; color: var(--text-primary); margin-bottom: 24px; display: flex; align-items: center; gap: 10px; }
 .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--plugin-component-card-deck-size, 140px), 1fr)); gap: var(--plugin-component-card-deck-gap, 20px); width: 100%; justify-items: center; flex: 1; align-content: center; padding: 0 var(--plugin-component-card-deck-padding, 0) 24px; background: var(--plugin-component-card-deck-background, transparent); color: var(--plugin-component-card-deck-foreground, inherit); }
-.card { width: var(--plugin-component-card-item-size, 140px); aspect-ratio: 7 / 10; height: auto; perspective: 1500px; cursor: pointer; opacity: 0; transform: translateY(30px); }
+.card { width: var(--plugin-component-card-item-size, 100%); max-width: var(--plugin-component-card-item-size, 190px); aspect-ratio: 7 / 10; height: auto; perspective: 1500px; cursor: pointer; opacity: 0; transform: translateY(30px); contain: layout style; }
 .card.show { opacity: 1; transform: none; }
 .card:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: var(--radius-xl); }
 .card-empty { display: grid; gap: 10px; text-align: center; color: var(--text-secondary); margin: auto 0; padding: 20px; }
 .card-empty a { color: var(--text-primary); text-underline-offset: 4px; }
-.card-inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1); }
-.card:hover .card-inner { transform: translateY(-8px); }
+.card-inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; will-change: transform; transition: transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.card:not(.flipped):hover .card-inner { transform: translateY(-8px); }
 .card.flipped .card-inner { transform: rotateY(180deg); }
-.card-face { position: absolute; inset: 0; backface-visibility: hidden; border-radius: var(--plugin-component-card-item-radius, var(--radius-xl)); overflow: hidden; display: flex; align-items: center; justify-content: center; border: 2px solid var(--plugin-component-card-item-border-color, var(--border-default)); box-shadow: var(--plugin-component-card-item-shadow, var(--shadow-8)); color: var(--plugin-component-card-item-foreground, inherit); }
-.card-back { background: var(--plugin-component-card-item-background, linear-gradient(135deg, var(--bg-card-solid), var(--bg-hover))); }
-.card-q-icon { color: var(--accent); opacity: 0.3; }
-.card-front { transform: rotateY(180deg); background: var(--plugin-component-card-item-background, var(--bg-card-solid)); font-family: var(--plugin-component-card-item-font-family, var(--font-display)); font-weight: var(--plugin-component-card-item-font-weight, 700); font-size: var(--plugin-component-card-item-font-size, calc(20px * var(--name-font-factor, 1))); color: var(--plugin-component-card-item-foreground, var(--accent)); padding: var(--plugin-component-card-item-padding, 12px); text-align: center; border-color: var(--plugin-component-card-item-border-color, var(--accent)); text-shadow: 0 0 12px rgba(234, 94, 193, 0.3); }
+.card-face { position: absolute; inset: 0; backface-visibility: hidden; border-radius: var(--plugin-component-card-item-radius, var(--radius-xl)); overflow: hidden; display: flex; align-items: center; justify-content: center; border: 2px solid var(--plugin-component-card-item-border-color, var(--border-default)); box-shadow: var(--plugin-component-card-item-shadow, var(--shadow-4)); color: var(--plugin-component-card-item-foreground, inherit); }
+.card-back { background: var(--plugin-component-card-item-background, radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 58%), linear-gradient(135deg, var(--bg-card-solid), var(--bg-hover))); }
+.card-q-icon { color: var(--accent); opacity: 0.36; }
+.card-front { transform: rotateY(180deg); background: var(--plugin-component-card-item-background, var(--bg-card-solid)); font-family: var(--plugin-component-card-item-font-family, var(--font-display)); font-weight: var(--plugin-component-card-item-font-weight, 700); font-size: var(--plugin-component-card-item-font-size, clamp(18px, calc(20px * var(--name-font-factor, 1)), 3rem)); line-height: 1.25; overflow-wrap: anywhere; color: var(--plugin-component-card-item-foreground, var(--accent)); padding: var(--plugin-component-card-item-padding, 12px); text-align: center; border-color: var(--plugin-component-card-item-border-color, var(--accent)); text-shadow: 0 0 12px rgba(234, 94, 193, 0.3); }
 
 .bottom-section { width: 100%; margin-top: auto; }
 .tray { margin-bottom: 12px; }

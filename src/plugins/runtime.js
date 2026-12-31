@@ -1,5 +1,6 @@
 import { decodePluginFile } from './package.js'
 import { resolvePlatformEntry } from './platform.js'
+import { reportError } from '../utils/errorReporting.js'
 import { PLUGIN_API_VERSION } from './constants.js'
 import {
   assertActivePrincipal,
@@ -308,6 +309,14 @@ export class PluginRuntime {
 
   reportVisualRuntimeFailure(key, runtime, error) {
     if (!runtime || runtime.finalized) return
+    const [keyPluginId, keySurfaceId] = String(key).split(':')
+    reportError(error, {
+      tags: {
+        source: 'plugin_visual_runtime',
+        plugin_id: runtime.pluginId || keyPluginId || '',
+        surface_id: runtime.surfaceId || keySurfaceId || ''
+      }
+    })
     runtime.rejectActivation?.(error)
     this.finalizeVisualRuntime(key, runtime)
     try {

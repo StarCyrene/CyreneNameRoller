@@ -47,6 +47,17 @@ jobs:
       - run: node scripts/package-dist.mjs ${{ matrix.args }}
         env:
           CI: true
+          VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN || vars.VITE_SENTRY_DSN }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG || vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT || vars.SENTRY_PROJECT }}
+      - name: Ensure source maps are not shipped
+        shell: bash
+        run: |
+          if find dist -name '*.map' | grep -q .; then
+            echo "Source maps must not be shipped in dist"
+            exit 1
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: dist-${{ matrix.platform }}
@@ -104,6 +115,10 @@ jobs:
       - name: Build Android APK
         env:
           CARGO_PROFILE_DEV_DEBUG: 0
+          VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN || vars.VITE_SENTRY_DSN }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG || vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT || vars.SENTRY_PROJECT }}
         run: bun run tauri android build --apk --debug
       - uses: actions/upload-artifact@v4
         with:

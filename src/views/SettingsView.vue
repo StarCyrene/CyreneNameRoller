@@ -211,6 +211,17 @@
           <FluentToggle v-if="isDesktop" :model-value="settings.uriSchemeEnabled" :aria-label="lang === 'en' ? 'Cyrene URI protocol' : 'Cyrene URI 协议'" :disabled="uriSchemeBusy" @update:model-value="onUriSchemeToggle" />
         </div>
       </div>
+      <div class="setting-row">
+        <div class="setting-label-group">
+          <span class="setting-label">{{ lang === 'en' ? 'Diagnostics and crash reports' : '诊断信息与错误上报' }}</span>
+          <p class="setting-desc">{{ lang === 'en' ? 'Send anonymous error, performance and activity data to help improve the app. Roster names and records are never included.' : '发送匿名错误、性能与活跃统计信息以帮助改进应用，不包含名单与点名记录。' }}</p>
+        </div>
+        <FluentToggle
+          :model-value="settings.diagnosticsEnabled !== false"
+          :aria-label="lang === 'en' ? 'Diagnostics and crash reports' : '诊断信息与错误上报'"
+          @update:model-value="onDiagnosticsToggle"
+        />
+      </div>
       <div v-if="isDesktop" class="setting-row">
         <span class="setting-label">{{ lang === 'en' ? 'Check for Updates' : '检查更新' }}</span>
         <div class="update-actions">
@@ -836,6 +847,7 @@ import { dataBridge } from '../utils/dataBridge.js'
 import { isTauri, tauriAPI } from '../utils/tauriAPI.js'
 import { getDesktopPlatform } from '../utils/desktopRuntime.js'
 import { updateState, checkForUpdates, downloadUpdate, getDownloadUrl } from '../utils/updater.js'
+import { setDiagnosticsEnabled } from '../utils/sentry.js'
 import { fetchCompassReleases, formatBytes, COMPASS_GITHUB_URL } from '../utils/compass.js'
 import { t } from '../utils/i18n.js'
 import { clearTranslationCache } from '../utils/i18nAuto.js'
@@ -1088,6 +1100,10 @@ const pwModalHint = computed(() => {
 })
 
 function update(key, value) { return settingsStore.update(key, value) }
+function onDiagnosticsToggle(enabled) {
+  update('diagnosticsEnabled', enabled)
+  setDiagnosticsEnabled(enabled)
+}
 
 // —— 昔连 CCIC ——
 const ccicStore = useCcicStore()

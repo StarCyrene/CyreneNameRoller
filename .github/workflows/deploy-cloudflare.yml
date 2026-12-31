@@ -21,9 +21,25 @@ jobs:
         uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: package.json
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - run: bun install --frozen-lockfile --registry=https://registry.npmjs.org/
       - run: bun run test
       - run: bun run build
+        env:
+          VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN || vars.VITE_SENTRY_DSN }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG || vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT || vars.SENTRY_PROJECT }}
+      - name: Ensure source maps are not deployed
+        shell: bash
+        run: |
+          if find dist -name '*.map' | grep -q .; then
+            echo "Source maps must not be shipped in dist"
+            exit 1
+          fi
       - name: Deploy to Cloudflare Pages
         uses: cloudflare/wrangler-action@v3
         with:

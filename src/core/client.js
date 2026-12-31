@@ -3,9 +3,10 @@ import { useNamesStore } from '../stores/names.js'
 import { useRecordsStore } from '../stores/records.js'
 import { useStatisticsStore } from '../stores/statistics.js'
 import { usePrizesStore } from '../stores/prizes.js'
-import { announceDrawResult, commitCoreStateTransaction, stampDrawRecords } from '../plugins/coreDraw.js'
+import { announceDrawResult, commitCoreStateTransaction, shouldAutoAnnounceDraw, stampDrawRecords } from '../plugins/coreDraw.js'
 import { normalizeCoreCaller, normalizeCoreCardInput, normalizeCoreCommitState, normalizeCoreDrawInput, normalizeCoreMaintenanceInput, validateSeatDraw } from './protocol.js'
 import { isTauri, tauriAPI } from '../utils/tauriAPI.js'
+import { reportError } from '../utils/errorReporting.js'
 import { CORE_DRAW_SOURCES } from '../utils/recordSources.mjs'
 
 class CoreClient {
@@ -44,10 +45,17 @@ class CoreClient {
     worker.onmessage = event => this.handleWorkerMessage(worker, event)
     worker.onerror = event => {
       const error = Object.assign(new Error(event.message || 'Core Worker crashed'), { code: 'CORE_TRANSACTION_REJECTED' })
+      reportError(error, {
+        tags: { source: 'core_worker' },
+        contexts: { worker: { filename: event.filename || '', lineno: event.lineno || 0 } }
+      })
       for (const pending of this.pending.values()) pending.reject(error)
       this.pending.clear()
       worker.terminate()
       if (this.worker === worker) this.worker = null
+    }
+    worker.onmessageerror = () => {
+      reportError(new Error('Core Worker message deserialization failed'), { tags: { source: 'core_worker_message' } })
     }
     return worker
   }
@@ -216,7 +224,8 @@ class CoreClient {
       }
       if (drawnNames.length) {
         try { await tauriAPI.coreStateSet('records', recordsStore.snapshotState()) } catch (error) { console.warn('[core] 写回课程快照失败:', error) }
-        void announceDrawResult(drawnNames)
+        // 花笺与翻牌等揭晓型玩法由页面自己播报，其余来源沿用抽取后立即播报。
+        if (shouldAutoAnnounceDraw(source)) void announceDrawResult(drawnNames)
       }
         const afterAudit = await this.runAfterHooks('name-draw', value.receipt, hooked?.audit, { originalFilter: input, finalFilter: effectiveInput })
        return JSON.parse(JSON.stringify(hooked ? { ...value.receipt, hookAudit: [...hooked.audit, ...afterAudit], originalFilter: input, finalFilter: effectiveInput } : value.receipt))

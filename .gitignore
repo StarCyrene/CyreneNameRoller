@@ -3,6 +3,7 @@
 .algorithm/
 data/
 node_modules
+.env.local
 .npm-cache/
 .agents/
 dist

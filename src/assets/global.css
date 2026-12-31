@@ -210,3 +210,82 @@ input[type="number"] {
 .perf-no-anim .result-gradient-text {
   animation: none !important;
 }
+
+/* 积分加分后的 Toast：库默认固定在右上角且字号偏小。
+   FluentToast 会 Teleport 到 body，库样式带 scoped 属性，这里用更高的选择器优先级覆盖。 */
+body .fluent-toast-container.fluent-toast-container {
+  top: auto;
+  right: max(24px, env(safe-area-inset-right, 0px));
+  bottom: max(24px, env(safe-area-inset-bottom, 0px));
+  align-items: flex-end;
+  gap: 10px;
+}
+
+body .fluent-toast-container .fluent-toast {
+  gap: 14px;
+  min-width: 340px;
+  max-width: min(480px, calc(100vw - 32px));
+  padding: 15px 18px;
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--border-default));
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-8), 0 16px 40px rgba(0, 0, 0, 0.12);
+}
+
+body .fluent-toast-container .toast-icon {
+  display: inline-flex;
+  color: var(--accent);
+}
+
+body .fluent-toast-container .toast-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+body .fluent-toast-container .toast-title {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+body .fluent-toast-container .toast-msg {
+  margin-top: 3px;
+  color: var(--text-secondary);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+body .fluent-toast-container .toast-action-btn {
+  padding: 6px 14px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+body .fluent-toast-container .toast-close {
+  width: 30px;
+  height: 30px;
+}
+
+body .fluent-toast-container .toast-close svg {
+  width: 16px;
+  height: 16px;
+}
+
+body .fluent-toast-container .toast-timer {
+  height: 3px;
+}
+
+@media (max-width: 520px) {
+  body .fluent-toast-container.fluent-toast-container {
+    left: max(12px, env(safe-area-inset-left, 0px));
+    right: max(12px, env(safe-area-inset-right, 0px));
+    bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    align-items: stretch;
+  }
+
+  body .fluent-toast-container .fluent-toast {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+}

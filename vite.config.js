@@ -1,11 +1,13 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import pxToViewport from 'postcss-px-to-viewport-8-plugin'
+import { sentryVitePlugin } from '@sentry/vite-plugin'
 import { readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { execSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { i18nCatalogPlugin } from './scripts/i18n-catalog.mjs'
+import { resolveBuildTarget, resolveSentryDist, resolveSentryRelease } from './src/utils/sentryPolicy.mjs'
 
 const projectRoot = dirname(fileURLToPath(import.meta.url))
 const isTauriBuild = Boolean(process.env.TAURI_ENV_PLATFORM || process.env.TAURI_ENV_TARGET_TRIPLE || process.env.TAURI_ENV_DEBUG)
@@ -74,9 +76,45 @@ try {
   buildHash = fallbackBuildHash
 }
 
+const sentryTarget = resolveBuildTarget(process.env)
+const sentryRelease = resolveSentryRelease(packageVersion)
+const sentryDist = resolveSentryDist({ buildHash, target: sentryTarget })
+const sentryAuthToken = process.env.SENTRY_AUTH_TOKEN || ''
+const sentryOrg = process.env.SENTRY_ORG || ''
+const sentryProject = process.env.SENTRY_PROJECT || ''
+const sentryUpload = Boolean(sentryAuthToken && sentryOrg && sentryProject)
+if (sentryAuthToken && !sentryUpload) {
+  console.warn('[sentry] SENTRY_AUTH_TOKEN 已设置，但缺少 SENTRY_ORG 或 SENTRY_PROJECT，跳过 Source Map 上传')
+}
+const sentryPlugins = sentryUpload
+  ? [sentryVitePlugin({
+      org: sentryOrg,
+      project: sentryProject,
+      authToken: sentryAuthToken,
+      telemetry: false,
+      sourcemaps: { upload: true, delete: true },
+      release: {
+        name: sentryRelease,
+        dist: sentryDist,
+        inject: false,
+        create: true,
+        finalize: true,
+        setCommits: false,
+        deploy: false
+      },
+      bundleSizeOptimizations: {
+        excludeDebugStatements: true,
+        excludeReplayCanvas: true,
+        excludeReplayIframe: true,
+        excludeReplayShadowDom: true,
+        excludeReplayWorker: true
+      }
+    })]
+  : []
+
 export default defineConfig({
   base: isTauriBuild ? './' : '/',
-  plugins: [fluentIconSubset(), vue(), i18nCatalogPlugin(projectRoot)],
+  plugins: [fluentIconSubset(), vue(), i18nCatalogPlugin(projectRoot), ...sentryPlugins],
   css: {
     postcss: {
       plugins: [pxToViewport({
@@ -91,6 +129,7 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true,
     assetsInlineLimit: 0,
+    sourcemap: sentryUpload ? 'hidden' : false,
     rollupOptions: {
       output: {
         manualChunks: {
@@ -108,6 +147,8 @@ export default defineConfig({
   },
   define: {
     '__BUILD_HASH__': JSON.stringify(buildHash),
-    '__APP_VERSION__': JSON.stringify(packageVersion)
+    '__APP_VERSION__': JSON.stringify(packageVersion),
+    '__SENTRY_RELEASE__': JSON.stringify(sentryRelease),
+    '__SENTRY_DIST__': JSON.stringify(sentryDist)
   }
 })

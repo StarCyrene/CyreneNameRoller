@@ -20,6 +20,7 @@ import {
 } from './constants.js'
 import { PluginRuntime } from './runtime.js'
 import { PluginAnimationRegistry } from './animationRegistry.js'
+import { reportError } from '../utils/errorReporting.js'
 import { PluginPlatformBridge } from './platform.js'
 import { AuditLog } from './permissions.js'
 import { isTauri, tauriAPI } from '../utils/tauriAPI.js'
@@ -389,7 +390,12 @@ export const usePluginsStore = defineStore('plugins', () => {
     const activated = []
     try {
       for (const plugin of activationOrder(plugins)) {
-        await runtime.activate(plugin)
+        try {
+          await runtime.activate(plugin)
+        } catch (error) {
+          reportError(error, { tags: { source: 'plugin_activation', plugin_id: plugin.manifest.id } })
+          throw error
+        }
         animationRegistry.registerPlugin(plugin, animationSelections.value)
         animationRegistry.setDurationScale(plugin.manifest.id, animationDurationScales.value[plugin.manifest.id] ?? 1)
         activated.push(plugin.manifest.id)
@@ -473,6 +479,7 @@ export const usePluginsStore = defineStore('plugins', () => {
       await saveState(false)
       return candidate
     } catch (error) {
+      reportError(error, { tags: { source: 'plugin_install', plugin_id: pluginId } })
       await deactivatePluginRuntime(pluginId)
       animationRegistry.unregisterPlugin(pluginId)
       if (existing) {
@@ -548,6 +555,7 @@ export const usePluginsStore = defineStore('plugins', () => {
       clearActivationMarker()
       await saveState(false)
     } catch (error) {
+      reportError(error, { tags: { source: 'plugin_activation', plugin_id: pluginId } })
       plugin.enabled = false
       plugin.runtimeError = error.message || String(error)
       await deactivatePluginRuntime(pluginId)
@@ -942,6 +950,7 @@ export const usePluginsStore = defineStore('plugins', () => {
   async function handleRuntimeFault(pluginId, error) {
     const plugin = installed.value[pluginId]
     if (!plugin) return
+    reportError(error, { tags: { source: 'plugin_runtime_fault', plugin_id: pluginId } })
     plugin.enabled = false
     plugin.runtimeError = error.message || String(error)
     lastError.value = `${plugin.manifest.name} 已因运行异常被禁用：${plugin.runtimeError}`
