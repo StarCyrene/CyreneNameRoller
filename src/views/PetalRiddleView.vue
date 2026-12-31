@@ -14,41 +14,44 @@
             <circle r="4.5"/>
           </g>
         </svg>
-        <div class="note-center">
-          <Transition name="note-swap" mode="out-in">
-            <div v-if="!puzzle" key="sealed" class="note-state">
-              <svg class="sealed-letter" viewBox="0 0 160 108" fill="none" aria-hidden="true">
-                <rect x="7" y="20" width="146" height="80" rx="5" />
-                <path d="M9 96L58 58M151 96L102 58M9 24L74 65Q80 70 86 65L151 24" />
-                <g transform="translate(81 63)" class="ink-flower">
-                  <ellipse v-for="n in 5" :key="n" cx="0" cy="-6" rx="4.8" ry="8" :transform="'rotate(' + (n - 1) * 72 + ')'" /><circle r="3" />
-                </g>
-              </svg>
-              <strong class="note-title">{{ en ? 'A name, sealed in petals' : '花瓣下，藏着谁？' }}</strong>
+        <div class="note-center" ref="noteRoot">
+          <div v-if="!puzzle" class="note-state">
+            <svg class="sealed-letter" viewBox="0 0 160 108" fill="none" aria-hidden="true">
+              <rect x="7" y="20" width="146" height="80" rx="5" />
+              <path d="M9 96L58 58M151 96L102 58M9 24L74 65Q80 70 86 65L151 24" />
+              <g transform="translate(81 63)" class="ink-flower">
+                <ellipse v-for="n in 5" :key="n" cx="0" cy="-6" rx="4.8" ry="8" :transform="'rotate(' + (n - 1) * 72 + ')'" /><circle r="3" />
+              </g>
+            </svg>
+            <strong class="note-title">{{ en ? 'A name, sealed in petals' : '花瓣下，藏着谁？' }}</strong>
+          </div>
+          <div v-else-if="phase === 'playing'" class="note-state">
+            <span class="note-to">{{ en ? 'To the one whose name has…' : '寄给一位，名字里有……' }}</span>
+            <div class="letter-tiles" :aria-label="en ? 'Hidden name' : '藏起的名字'">
+              <template v-for="(letter, i) in puzzle.letters" :key="i">
+                <span v-if="!letter.trim()" class="letter-space"> </span>
+                <span v-else-if="hints.includes(i)" class="letter-tile lifted" :data-index="i" translate="no"><span class="result-gradient-text">{{ letter }}</span></span>
+                <button v-else type="button" class="letter-tile" :data-index="i" :disabled="nextHint === null"
+                  :aria-label="(en ? 'Uncover character ' : '揭开第 ') + (i + 1) + (en ? '' : ' 个字')" @click="lift(i)">
+                  <i class="petal" aria-hidden="true"></i>
+                </button>
+              </template>
             </div>
-            <div v-else-if="phase === 'playing'" key="playing" class="note-state">
-              <span class="note-to">{{ en ? 'To the one whose name has…' : '寄给一位，名字里有……' }}</span>
-              <div class="letter-tiles" :aria-label="en ? 'Hidden name' : '藏起的名字'">
-                <template v-for="(letter, i) in puzzle.letters" :key="i">
-                  <span v-if="!letter.trim()" class="letter-space"> </span>
-                  <span v-else-if="hints.includes(i)" class="letter-tile lifted" translate="no"><span class="result-gradient-text">{{ letter }}</span></span>
-                  <button v-else type="button" class="letter-tile" :disabled="nextHint === null"
-                    :aria-label="(en ? 'Uncover character ' : '揭开第 ') + (i + 1) + (en ? '' : ' 个字')" @click="lift(i)">
-                    <i class="petal" aria-hidden="true"></i>
-                  </button>
-                </template>
-              </div>
-              <p>{{ en ? puzzle.positions.length + ' characters' : '名字共有 ' + puzzle.positions.length + ' 个字' }}<template v-if="puzzle.initial"> · {{ en ? 'English initial: ' : '英文名首字母：' }}<span translate="no">{{ puzzle.initial }}</span></template></p>
-            </div>
-            <div v-else key="solved" class="note-state note-state--solved">
-              <div class="note-bloom" aria-hidden="true"><i v-for="n in 6" :key="n" :style="{ '--i': n - 1 }" /></div>
-              <span class="note-to">{{ en ? 'Delivered to' : '此笺寄予' }}</span>
-              <strong class="note-title recipient result-gradient-text"><VerifiedResult :receipt="receipt" :index="0" :presentation="presentation" /></strong>
-              <p v-if="otherName" translate="no">{{ otherName }}</p>
-              <p v-if="puzzle.rosterNumber">{{ en ? 'No. ' + puzzle.rosterNumber + ' on this list' : '名单中的第 ' + puzzle.rosterNumber + ' 位' }}</p>
-            </div>
-          </Transition>
+            <p>{{ en ? puzzle.positions.length + ' characters' : '名字共有 ' + puzzle.positions.length + ' 个字' }}<template v-if="puzzle.initial"> · {{ en ? 'English initial: ' : '英文名首字母：' }}<span translate="no">{{ puzzle.initial }}</span></template></p>
+          </div>
+          <div v-else class="note-state note-state--solved" :class="{ 'is-revealing': revealing, 'is-bloomed': bloomed }">
+            <div class="note-bloom" aria-hidden="true"><i v-for="n in 6" :key="n" :style="{ '--i': n - 1 }" /></div>
+            <span class="note-to result-gradient-text">{{ en ? 'Delivered to' : '此笺寄予' }}</span>
+            <strong class="note-title recipient result-gradient-text"><VerifiedResult :receipt="receipt" :index="0" :presentation="presentation" /></strong>
+            <p v-if="otherName" class="result-gradient-text" translate="no">{{ otherName }}</p>
+            <p v-if="puzzle.rosterNumber" class="result-gradient-text">{{ en ? 'No. ' + puzzle.rosterNumber + ' on this list' : '名单中的第 ' + puzzle.rosterNumber + ' 位' }}</p>
+          </div>
         </div>
+        <Teleport to="body">
+          <div v-if="ghosts.length" class="reveal-ghosts" aria-hidden="true">
+            <span v-for="(g, i) in ghosts" :key="i" class="reveal-ghost" :style="g.style"><span class="result-gradient-text">{{ g.letter }}</span></span>
+          </div>
+        </Teleport>
         <span class="note-foot">{{ en ? 'From' : '来信自' }} · <span translate="no">{{ names.currentList?.name || '—' }}</span></span>
       </article>
     </div>
@@ -115,7 +118,12 @@ const noteNumber = ref(0)
 const attempts = ref(0)
 const feedback = ref('')
 const error = ref('')
+const noteRoot = ref(null)
+const ghosts = ref([])
+const revealing = ref(false)
+const bloomed = ref(false)
 let generation = 0
+let revealToken = 0
 const nextHint = computed(() => puzzle.value ? nextPetal(puzzle.value, hints.value) : null)
 const deskStatus = computed(() => {
   if (phase.value === 'solved') return en.value ? 'Note delivered' : '花笺已送达'
@@ -139,11 +147,15 @@ const status = computed(() => {
 
 function reset() {
   generation++
+  revealToken++
   busy.value = false
   phase.value = 'idle'
   receipt.value = null
   puzzle.value = null
   hints.value = []
+  ghosts.value = []
+  revealing.value = false
+  bloomed.value = false
   guess.value = feedback.value = error.value = ''
   attempts.value = 0
 }
@@ -178,8 +190,10 @@ async function start() {
 }
 function lift(index) {
   if (phase.value !== 'playing' || nextHint.value === null || !puzzle.value.positions.includes(index) || hints.value.includes(index)) return
-  hints.value = [...hints.value, index]
+  const next = [...hints.value, index]
+  hints.value = next
   feedback.value = ''
+  if (puzzle.value.positions.every(position => next.includes(position))) finish(false)
 }
 function submitGuess() {
   if (phase.value !== 'playing' || !guess.value.trim()) return
@@ -187,8 +201,102 @@ function submitGuess() {
   if (matchesPetalGuess(puzzle.value, guess.value)) finish(true)
   else { feedback.value = 'miss'; guessInput.value?.select() }
 }
+function viewportScale() {
+  const host = noteRoot.value?.closest?.('.app-layout')
+  const transform = host ? getComputedStyle(host).transform : ''
+  if (!transform || transform === 'none' || typeof DOMMatrixReadOnly === 'undefined') return 1
+  const scale = new DOMMatrixReadOnly(transform).a
+  return scale > 0 ? scale : 1
+}
+
+function motionAllowed() {
+  if (typeof window === 'undefined' || typeof Element === 'undefined' || typeof Element.prototype.animate !== 'function') return false
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false
+  return !noteRoot.value?.closest?.('.perf-no-anim')
+}
+
+function graphemeRects(el) {
+  const text = el?.textContent || ''
+  const node = [...(el?.childNodes || [])].find(child => child.nodeType === 3 && child.textContent.trim())
+  if (!node) return []
+  const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null
+  const parts = segmenter ? Array.from(segmenter.segment(text), part => part.segment) : Array.from(text)
+  const rects = []
+  let offset = 0
+  const range = document.createRange()
+  for (const part of parts) {
+    range.setStart(node, offset)
+    range.setEnd(node, offset + part.length)
+    const rect = range.getBoundingClientRect()
+    rects.push(rect.width || rect.height ? rect : null)
+    offset += part.length
+  }
+  return rects
+}
+
+// 揭晓时：字块边框先淡掉，剩下的字各自飞向结果名字里自己的位置并放大。
+async function playReveal(fromRects, tileFont) {
+  const token = ++revealToken
+  const riddle = puzzle.value
+  if (!riddle || !fromRects?.size || !motionAllowed()) return
+  revealing.value = true
+  await nextTick()
+  if (token !== revealToken || !noteRoot.value) return
+  const nameEl = noteRoot.value.querySelector('.recipient .verified-result > span')
+  const targets = graphemeRects(nameEl)
+  if (targets.length !== riddle.letters.length) { revealing.value = false; bloomed.value = true; return }
+  const targetSize = parseFloat(getComputedStyle(nameEl).fontSize) || 0
+  const baseSize = (parseFloat(tileFont) || 0) / (viewportScale() || 1)
+  const ratio = targetSize && baseSize ? targetSize / baseSize : 1
+  const items = []
+  riddle.positions.forEach(index => {
+    const from = fromRects.get(index)
+    const to = targets[index]
+    if (!from || !to) return
+    items.push({
+      letter: riddle.letters[index],
+      style: { left: from.left + 'px', top: from.top + 'px', width: from.width + 'px', height: from.height + 'px', fontSize: tileFont },
+      dx: (to.left + to.width / 2) - (from.left + from.width / 2),
+      dy: (to.top + to.height / 2) - (from.top + from.height / 2),
+      ratio
+    })
+  })
+  if (!items.length) { revealing.value = false; bloomed.value = true; return }
+  ghosts.value = items
+  await nextTick()
+  if (token !== revealToken || !noteRoot.value) return
+  const els = [...document.querySelectorAll('.reveal-ghost')]
+  const fades = els.map((el, k) => {
+    const cs = getComputedStyle(el)
+    return el.animate([
+      { backgroundColor: cs.backgroundColor, borderColor: cs.borderTopColor, borderBottomColor: cs.borderBottomColor },
+      { backgroundColor: 'transparent', borderColor: 'transparent', borderBottomColor: 'transparent' }
+    ], { duration: 220, delay: k * 24, easing: 'ease-out', fill: 'forwards' }).finished.catch(() => {})
+  })
+  await Promise.all(fades)
+  if (token !== revealToken) return
+  const moves = els.map((el, k) => el.animate([
+    { transform: 'translate(0, 0) scale(1)' },
+    { transform: `translate(${items[k].dx}px, ${items[k].dy}px) scale(${items[k].ratio})` }
+  ], { duration: 520, delay: k * 45, easing: 'cubic-bezier(.22,.9,.24,1)', fill: 'forwards' }).finished.catch(() => {}))
+  await Promise.all(moves)
+  if (token !== revealToken) return
+  ghosts.value = []
+  revealing.value = false
+  bloomed.value = true
+}
+
 function finish(correct) {
   if (phase.value !== 'playing') return
+  const fromRects = new Map()
+  const tiles = noteRoot.value?.querySelectorAll('.letter-tile') || []
+  tiles.forEach(el => {
+    const index = Number(el.dataset.index)
+    if (Number.isInteger(index)) fromRects.set(index, el.getBoundingClientRect())
+  })
+  const scale = viewportScale()
+  const rawFont = tiles[0] ? parseFloat(getComputedStyle(tiles[0]).fontSize) || 0 : 0
+  const tileFont = rawFont ? (rawFont * scale) + 'px' : ''
   phase.value = 'solved'
   feedback.value = correct ? 'correct' : 'opened'
   const draw = receipt.value
@@ -197,6 +305,7 @@ function finish(correct) {
   // 开笺时已经记过一次点名；CCIC 通知等谜底揭晓再发，免得提前剧透。
   const revealName = draw?.results?.[0]?.name || ''
   if (revealName) void announceDrawResult([revealName])
+  void playReveal(fromRects, tileFont)
 }
 </script>
 
@@ -218,7 +327,6 @@ function finish(correct) {
   border: 1px solid var(--rule); box-shadow: var(--shadow-2);
 }
 .flower-note::before { content: ''; position: absolute; inset: 7px; pointer-events: none; border: 1px solid var(--rule); }
-.flower-note::after { content: ''; position: absolute; inset: -30% -20%; z-index: 3; pointer-events: none; opacity: 0; transform: translateX(-120%); background: linear-gradient(100deg, transparent 42%, color-mix(in srgb, var(--accent-light) 55%, #fff) 50%, transparent 58%); }
 .postmark { display: flex; align-items: center; gap: 6px; z-index: 1; align-self: flex-end; color: var(--rose); font: 600 11px/1.3 var(--font-ui); letter-spacing: .07em; }
 .postmark i { border-block: 1px solid var(--rule); width: 23px; height: 4px; }
 .postmark b { padding: 4px 6px; border: 1px dotted var(--rose); border-radius: 50%; font: italic 15px/1.1 var(--font-display); }
@@ -228,9 +336,12 @@ function finish(correct) {
 .note-center { z-index: 1; display: flex; flex: 1; flex-direction: column; justify-content: center; align-items: center; gap: 14px; padding: 28px 9px; text-align: center; overflow-wrap: anywhere; }
 .note-state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; width: 100%; text-align: center; }
 .note-state--solved { position: relative; }
+.note-state--solved.is-revealing { opacity: 0; }
 .note-state--solved > :not(.note-bloom) { position: relative; z-index: 1; }
 .note-bloom { position: absolute; inset: 0; z-index: 0; display: grid; place-items: center; pointer-events: none; }
 .note-bloom i { position: absolute; width: 12px; height: 17px; border-radius: 80% 14% 75% 24%; background: linear-gradient(135deg, var(--accent-light), var(--rose)); opacity: 0; }
+.reveal-ghosts { position: fixed; inset: 0; z-index: 90; pointer-events: none; }
+.reveal-ghost { position: fixed; display: grid; place-items: center; box-sizing: border-box; background: var(--paper); border: 1px solid var(--rule); border-bottom: 2px solid var(--rose); border-radius: 4px; font-family: var(--font-display); font-weight: 600; line-height: 1.2; }
 .sealed-letter { width: min(55%, clamp(107px, 17cqi, 265px)); color: var(--rose); transform: rotate(-6deg); }
 .sealed-letter > :is(rect, path) { stroke: currentColor; stroke-width: 1.3; }
 .sealed-letter rect { fill: var(--paper); }
@@ -277,16 +388,9 @@ button.letter-tile:not(:disabled) { cursor: pointer; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .riddle-view:not(:is(.perf-no-anim *)) .lifted { animation: lift-petal .25s ease-out; }
-  .riddle-view:not(:is(.perf-no-anim *)) .note-swap-enter-active { transition: opacity .28s ease, transform .34s cubic-bezier(.2,.9,.25,1.1); }
-  .riddle-view:not(:is(.perf-no-anim *)) .note-swap-leave-active { transition: opacity .18s ease, transform .2s ease; }
-  .riddle-view:not(:is(.perf-no-anim *)) .note-swap-enter-from { opacity: 0; transform: translateY(10px) scale(.94); }
-  .riddle-view:not(:is(.perf-no-anim *)) .note-swap-leave-to { opacity: 0; transform: translateY(-6px) scale(.98); }
-  .riddle-view:not(:is(.perf-no-anim *)) .note-state--solved .recipient { animation: recipient-reveal .62s cubic-bezier(.2,.8,.2,1) .06s both; }
-  .riddle-view:not(:is(.perf-no-anim *)) .note-bloom i { animation: bloom-petal .95s ease-out calc(var(--i) * 45ms) both; }
-  .riddle-view:not(:is(.perf-no-anim *)) .flower-note.opened::after { animation: note-sheen 1s ease-out .04s both; }
+  .riddle-view:not(:is(.perf-no-anim *)) .note-state--solved { transition: opacity .3s ease; }
+  .riddle-view:not(:is(.perf-no-anim *)) .note-state--solved.is-bloomed .note-bloom i { animation: bloom-petal .95s ease-out calc(var(--i) * 45ms) both; }
   @keyframes lift-petal { from { opacity: .35; transform: translateY(3px); } }
-  @keyframes recipient-reveal { from { opacity: 0; transform: scale(.86); filter: blur(7px); } 60% { opacity: 1; filter: blur(0); } to { opacity: 1; transform: none; } }
   @keyframes bloom-petal { 0% { opacity: 0; transform: rotate(calc(var(--i) * 60deg)) translateY(-8px) scale(.35); } 25% { opacity: .9; } 100% { opacity: 0; transform: rotate(calc(var(--i) * 60deg)) translateY(-78px) scale(1); } }
-  @keyframes note-sheen { 0% { transform: translateX(-120%); opacity: 0; } 15% { opacity: .8; } 100% { transform: translateX(120%); opacity: 0; } }
 }
 </style>
