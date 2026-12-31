@@ -16,9 +16,9 @@ export const useLightTunnel = defineStore('light-tunnel', () => {
     try {
       const countStatistics = settings.settings.recordCounts || (await dataBridge.load('balance'))?.enabled !== false
       const receipt = await plugins.executeRollerDraw({ listId, target:'people', gender:'all', count, allowDuplicates:false, countStatistics, fixedLineup:true, source:'tunnel' })
-      rounds.value[listId] = { results:receipt.results, inSteps, shown:inSteps ? 1 : receipt.results.length }
-      receipt.results.forEach((result,index)=>plugins.dispatchEvent('roller:item-result',{...receipt,index,result}))
-      plugins.dispatchEvent('roller:result',receipt)
+      // 事件由 LightTunnelView 在名字真正抵达（穿行动画结束）时发出，
+      // 这样语音播报与插件动画不会抢在「光轨穿行中」提前出现。
+      rounds.value[listId] = { results:receipt.results, inSteps, shown:inSteps ? 1 : receipt.results.length, receipt }
       return true
     } catch (cause) {
       error.value = cause?.message || String(cause)

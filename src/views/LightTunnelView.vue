@@ -73,9 +73,10 @@ import CountStepper from '../components/roller/CountStepper.vue'
 import { useClassroomRounds } from '../stores/classroomRounds.js'
 import { useLightTunnel } from '../stores/lightTunnel.js'
 import { useNamesStore } from '../stores/names.js'
+import { usePluginsStore } from '../plugins/store.js'
 import { useSettingsStore } from '../stores/settings.js'
 import { boundCount } from '../utils/classroomRounds.js'
-const tunnel=useLightTunnel(), classroom=useClassroomRounds(), names=useNamesStore(), settings=useSettingsStore()
+const tunnel=useLightTunnel(), classroom=useClassroomRounds(), names=useNamesStore(), settings=useSettingsStore(), plugins=usePluginsStore()
 const tr=(zh,en)=>settings.settings.language==='en'?en:zh
 const style=ref('all'), requested=ref(1), flying=ref(false), copied=ref(false), manualCopy=ref(false), copyBox=ref(null), arrivals=ref(null)
 const arrival=ref(0)
@@ -93,29 +94,49 @@ const stageTitle=computed(()=>flying.value ? tr('光轨穿行中','In transit')
   : visible.value.length ? tr('本轮已经抵达','Arrivals from this draw')
   : tr('等待出发','Ready to launch'))
 const locked=computed(()=>tunnel.busy || flying.value)
-let timer, version=0, copyRequest=0
+let timer, version=0, copyRequest=0, announcedCount=0
 function setCount(value){requested.value=boundCount(value,maxCount.value,1)}
 function stopFlight(){version++;clearTimeout(timer);flying.value=false}
-function endFlight(){flying.value=false;arrival.value=round.value?.shown ?? 0}
+function endFlight(){flying.value=false;arrival.value=round.value?.shown ?? 0;announceArrived()}
 function clearCopy(){copyRequest++;copied.value=false;manualCopy.value=false}
 function canFly(){return settings.settings.perfAnimations!==false && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && !document.hidden}
+function syncAnnounced(){announcedCount=round.value?.shown ?? 0}
+// 名字真正抵达时再发结果事件：语音播报和插件动画都等揭晓，不会在穿行途中抢先出现。
+function announceArrived(){
+  const current=round.value
+  if(!current) return
+  const shown=Math.min(current.results.length,current.shown||0)
+  if(shown<=announcedCount) return
+  const from=announcedCount
+  announcedCount=shown
+  const fresh=current.results.slice(from,shown)
+  if(!fresh.length) return
+  const receipt=current.receipt || {listId:listId.value}
+  fresh.forEach((result,index)=>plugins.dispatchEvent('roller:item-result',{...receipt,index:from+index,result}))
+  plugins.dispatchEvent('roller:result',{...receipt,count:fresh.length,results:fresh})
+}
 async function launch(){
   if (locked.value || !count.value) return
   const stamp=++version, start=performance.now()
   clearCopy();arrival.value=0;flying.value=canFly()
+  plugins.dispatchEvent('roller:start',{listId:listId.value,target:'people',count:count.value})
   const ok=await tunnel.draw(listId.value,count.value,style.value==='steps')
   if (stamp!==version) return
-  if (ok && flying.value) timer=setTimeout(endFlight,Math.max(0,FLIGHT_MS-(performance.now()-start)))
-  else flying.value=false
+  if (!ok) { flying.value=false; return }
+  announcedCount=0
+  if (flying.value) timer=setTimeout(endFlight,Math.max(0,FLIGHT_MS-(performance.now()-start)))
+  else announceArrived()
 }
 function uncover(all){
   if(locked.value) return
   clearCopy()
   tunnel.reveal(listId.value,all)
   if(canFly()&&!all){flying.value=true;timer=setTimeout(endFlight,REVEAL_MS)}
+  else announceArrived()
 }
 function onVisibility(){if(document.hidden)stopFlight()}
-watch(listId,()=>{stopFlight();clearCopy();arrival.value=0})
+watch(listId,()=>{stopFlight();clearCopy();arrival.value=0;syncAnnounced()})
+syncAnnounced()
 // Scroll the list, not the whole workbench, to spotlight the latest arrival.
 watch([arrivals,visible],()=>{
   const list=arrivals.value
