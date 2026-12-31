@@ -556,6 +556,9 @@
         <FluentButton variant="secondary" :disabled="!hasPassword" @click="doImport">
           <FluentIcon icon="arrow-upload-16-regular" :width="14" /> {{ lang === 'en' ? 'Import' : '导入数据' }}
         </FluentButton>
+        <FluentButton v-if="showLegacyImport" variant="secondary" @click="doLegacyImport">
+          <FluentIcon icon="arrow-upload-16-regular" :width="14" /> {{ lang === 'en' ? 'Import old-site data' : '导入旧站数据' }}
+        </FluentButton>
         <FluentButton variant="secondary" :disabled="!hasPassword" @click="doClearRecords">
           <FluentIcon icon="broom-16-regular" :width="14" /> {{ lang === 'en' ? 'Clear Records' : '清空记录' }}
         </FluentButton>
@@ -844,6 +847,7 @@ import { useCcicStore } from '../stores/ccic.js'
 import { getCoreClient } from '../core/client.js'
 import { rollerTools } from '../router/rollerTools.js'
 import { dataBridge } from '../utils/dataBridge.js'
+import { legacyImportState, importPendingPayload, goFetchLegacy } from '../utils/legacyImport.js'
 import { isTauri, tauriAPI } from '../utils/tauriAPI.js'
 import { getDesktopPlatform } from '../utils/desktopRuntime.js'
 import { updateState, checkForUpdates, downloadUpdate, getDownloadUrl } from '../utils/updater.js'
@@ -1767,6 +1771,17 @@ function executePending() { const a = pendingAction.value; if (a === 'export') d
 function requirePassword(action) { pendingAction.value = action; if (!hasPassword.value) { openPasswordModal(); return }; pwModalMode.value = 'verify'; pwInput.value = ''; pwError.value = ''; showPwModal.value = true }
 function doExport() { requirePassword('export') }
 function doImport() { requirePassword('import') }
+const showLegacyImport = computed(() => !legacyImportState.imported && !isTauri())
+async function doLegacyImport() {
+  if (legacyImportState.pending) {
+    const ask = lang.value === 'en' ? 'Importing old-site data will replace current data. Continue?' : '导入旧站数据会覆盖当前数据，确定继续吗？'
+    if (!window.confirm(ask)) return
+    const ok = await importPendingPayload()
+    if (ok) location.reload()
+    return
+  }
+  goFetchLegacy()
+}
 function doClearRecords() { requirePassword('clearRecords') }
 function doClearAll() { requirePassword('clearAll') }
 async function doExportNow() {

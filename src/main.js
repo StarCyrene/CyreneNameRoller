@@ -13,6 +13,7 @@ import { loadSafeModeStatus } from './plugins/safeMode.js'
 import { getCoreClient } from './core/client.js'
 import { installEarlyErrorBuffer, reportError } from './utils/errorReporting.js'
 import { initSentry } from './utils/sentry.js'
+import { isLegacyHost, forwardLegacyHost, initializeLegacyImport } from './utils/legacyImport.js'
 
 import fluentIcons from 'virtual:fluent-icons'
 addCollection(fluentIcons)
@@ -59,6 +60,11 @@ async function configureServiceWorker() {
 }
 
 async function bootstrap() {
+  // 旧域名（web点名器.昔涟.cn）：把旧数据打包进 hash 后跳转到 cnr.cyrene.hk
+  if (typeof window !== 'undefined' && !isTauri() && isLegacyHost()) {
+    await forwardLegacyHost()
+    return
+  }
   await configureServiceWorker().catch(error => {
     reportError(error, { tags: { source: 'service_worker' } })
   })
@@ -68,6 +74,7 @@ async function bootstrap() {
     tauriStatus: isTauri() ? () => tauriAPI.safeModeStatus() : null
   })
   if (typeof window !== 'undefined') window.__CYRENE_SAFE_MODE__ = safeModeStatus
+  await initializeLegacyImport().catch(() => {})
   const pinia = createPinia()
   const settingsStore = useSettingsStore(pinia)
   await settingsStore.initialize()

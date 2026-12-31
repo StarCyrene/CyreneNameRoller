@@ -223,6 +223,27 @@ export const dataBridge = {
     return encryptCyreneData(allData)
   },
 
+  // 站点迁移：导出/导入浏览器里的原始键值（不加密），供旧域名 → cnr.cyrene.hk 自动导入使用。
+  async exportRawValues({ sync = false } = {}) {
+    const allData = Object.create(null)
+    try {
+      for (const [key, raw] of localEntries(localStorage)) {
+        if (sync && SYNC_EXCLUDED_KEYS.has(key)) continue
+        try { allData[key] = JSON.parse(raw) } catch {}
+      }
+    } catch {}
+    for (const [key, value] of await idbEntries()) {
+      if (sync && SYNC_EXCLUDED_KEYS.has(key)) continue
+      allData[key] = value
+    }
+    return allData
+  },
+
+  async importRawValues(values) {
+    await restoreBrowserBackup(values)
+    return { success: true }
+  },
+
   async importData() {
     const platform = getDesktopPlatform()
     if (isTauri() && platform.desktop) {

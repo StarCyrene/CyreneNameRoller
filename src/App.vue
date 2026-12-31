@@ -3,6 +3,16 @@
   <router-view v-else-if="isFloatingRoute" />
   <AppLayout v-else />
   <TelemetryNotice v-if="!isFloatingRoute && !showSplash && noticeKind" :kind="noticeKind" @done="noticeKind = null" />
+  <div v-if="legacyImportState.prompt" class="legacy-import-mask" role="dialog" aria-modal="true" aria-labelledby="legacy-import-title">
+    <div class="legacy-import-card">
+      <h2 id="legacy-import-title">{{ settingsStore.settings.language === 'en' ? 'Import data from the old site?' : '要导入旧站点的数据吗？' }}</h2>
+      <p>{{ settingsStore.settings.language === 'en' ? 'You opened the roller at its new address for the first time. If you had lists and records on the old site (web点名器.昔涟.cn), you can import them now.' : '检测到你第一次在新地址打开点名器。如果之前在旧站点（web点名器.昔涟.cn）存有名单和记录，可以现在导入过来。' }}</p>
+      <div class="legacy-import-actions">
+        <FluentButton variant="primary" @click="acceptLegacyImport">{{ settingsStore.settings.language === 'en' ? 'Import old data' : '导入旧站数据' }}</FluentButton>
+        <FluentButton variant="secondary" @click="declineLegacyImport">{{ settingsStore.settings.language === 'en' ? 'Not now' : '暂不导入' }}</FluentButton>
+      </div>
+    </div>
+  </div>
 </template>
 
 <script setup>
@@ -19,6 +29,7 @@ import { dispatchUriNavigation, parseCyreneUri, parseWebHash } from './utils/uri
 import { requestPointerReplay } from './utils/pointerReplay.js'
 import { usePluginsStore } from './plugins/store.js'
 import { installTtsAnnouncer } from './utils/tts/announcer.js'
+import { legacyImportState, acceptLegacyImport, declineLegacyImport } from './utils/legacyImport.js'
 
 const settingsStore = useSettingsStore()
 const pluginsStore = usePluginsStore()
@@ -121,3 +132,41 @@ onMounted(async () => {
 })
 onBeforeUnmount(() => { unlistenMainShown?.(); unlistenUriOpen?.() })
 </script>
+
+
+<style scoped>
+.legacy-import-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(40, 24, 32, 0.36);
+  backdrop-filter: blur(6px);
+}
+.legacy-import-card {
+  width: min(440px, 100%);
+  padding: 24px;
+  border-radius: 16px;
+  background: var(--bg-card, #fff8fb);
+  color: var(--text-primary, #3c2c34);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.2);
+}
+.legacy-import-card h2 {
+  margin: 0 0 10px;
+  font-size: 18px;
+}
+.legacy-import-card p {
+  margin: 0 0 18px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--text-secondary, #6a5760);
+}
+.legacy-import-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+</style>
