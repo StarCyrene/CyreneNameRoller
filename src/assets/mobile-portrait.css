@@ -17,7 +17,7 @@
   min-height: var(--compact-header-height);
   box-shadow: inset 0 -1px var(--border-subtle);
   color: var(--text-primary);
-  background: var(--bg-card);
+  background: var(--bg-card-solid);
   font-size: 14px;
   font-weight: 600;
 }

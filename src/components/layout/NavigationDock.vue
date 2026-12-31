@@ -581,6 +581,10 @@ onBeforeUnmount(() => {
   inset: 0 auto 0 0;
   z-index: 100;
   box-shadow: var(--shadow-8);
+  /* 抽屉叠在遮罩上，半透明的 acrylic 会被压暗成另一种颜色；改用和手机标题栏同款的不透明卡片底。 */
+  background: var(--plugin-component-navigation-dock-background, var(--bg-card-solid));
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 .dock.phone-drawer:not(.collapsed) { width: min(18rem, 84vw); }
 .phone-drawer .dock-top { display: none; }
