@@ -131,7 +131,7 @@ const status = computed(() => {
   if (feedback.value === 'correct') return en.value ? 'You found the recipient!' : '猜中了，花笺送到啦！'
   if (feedback.value === 'opened') return en.value ? 'The note is open.' : '花笺已展开，谜底就在笺上。'
   if (feedback.value === 'miss') return en.value ? 'Not quite. Try another name. (' + attempts.value + ')' : '还没猜中，可以再试一次。已试 ' + attempts.value + ' 次。'
-  if (phase.value === 'playing' && nextHint.value === null) return en.value ? 'One character remains. Guess or reveal the name.' : '最后一个字留给你猜，也可以直接揭晓。'
+  if (phase.value === 'playing' && nextHint.value === null) return en.value ? 'Every character is lifted. Guess or reveal the name.' : '所有字都揭开了，猜一猜或者直接揭晓吧。'
   if (phase.value === 'playing') return en.value ? hints.value.length + ' petals lifted. Guess when you’re ready.' : '已揭开 ' + hints.value.length + ' 瓣。想好就写下名字吧。'
   if (!names.isLoaded) return en.value ? 'Loading names…' : '正在载入名单…'
   return ''
