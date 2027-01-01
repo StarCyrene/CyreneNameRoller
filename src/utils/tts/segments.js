@@ -8,7 +8,9 @@ import { DEFAULT_TTS_TEMPLATE, buildAnnouncementText } from './catalog.js'
  * 听得清楚，也不会因为某家服务有 600 字的输入上限把名单截断。
  */
 
-export const DEFAULT_NAME_PAUSE_MS = 420
+// 每段音频本身尾音就带一点自然停顿，这里只补一个很短的换气间隙，
+// 否则多人连续播报听起来会一卡一卡的。
+export const DEFAULT_NAME_PAUSE_MS = 120
 const PLACEHOLDER = '{names}'
 
 export function splitAnnouncementTemplate(template) {
