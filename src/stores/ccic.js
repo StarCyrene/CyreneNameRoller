@@ -94,7 +94,7 @@ export const useCcicStore = defineStore('ccic', () => {
 
   /** 拉一次今天的课表，供积分菜单选择课程标签。 */
   async function fetchTodayLessons() {
-    if (!ccicClient.connected || ccicClient.transport === 'uri') return []
+    if (!ccicClient.connected) return []
     try {
       const data = await ccicClient.request('getTodayLessons')
       const list = Array.isArray(data?.lessons) ? data.lessons : []
@@ -147,7 +147,7 @@ export const useCcicStore = defineStore('ccic', () => {
 
   /**
    * 抽取结束后，请求昔连在 ClassIsland 上播放结果提醒。
-   * 标题、时长、强调与置顶按约定固定，只有正文文本可由用户自定义。
+   * 标题与正文都显示抽取结果，标题固定 2 秒、强调与置顶固定，正文时长可由用户调整。
    *
    * 注：广播信号（cyrene.nameroller.drawn）属于预留能力，由 ccicClient.broadcast 提供，
    * 暂不在抽取流程里自动触发，等后续需要联动 ClassIsland 自动化时再接。
@@ -172,7 +172,8 @@ export const useCcicStore = defineStore('ccic', () => {
     // 正文时长可在设置里调（5~30 秒，默认 10）；标题固定 2 秒。
     const duration = Math.min(30, Math.max(5, Number(settings.ccicNotifyDuration) || 10))
     const payload = {
-      title: '抽取结果',
+      // 标题/强调区直接显示抽取结果本身，不再重复写「抽取结果」四个字。
+      title: content,
       titleDuration: 2,
       content,
       contentDuration: duration,
@@ -182,12 +183,6 @@ export const useCcicStore = defineStore('ccic', () => {
     }
 
     try {
-      // URI 是单向通道：只能把请求递过去，拿不到播放回执。
-      if (ccicClient.transport === 'uri') {
-        const result = await ccicClient.notifyViaUri(payload)
-        return { sent: result.accepted, content, result, via: 'uri' }
-      }
-
       const result = await ccicClient.notify(payload)
       return { sent: true, content, result }
     } catch (error) {

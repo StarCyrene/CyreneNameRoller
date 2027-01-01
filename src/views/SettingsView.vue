@@ -420,7 +420,7 @@
       <div v-if="settings.ccicEnabled" class="setting-row">
         <div class="setting-label-group">
           <span class="setting-label">{{ lang === 'en' ? 'Connection method' : '连接方式' }}</span>
-          <span class="setting-desc">{{ lang === 'en' ? 'URI is one-way: it can deliver commands but cannot query the timetable. gRPC needs a native client and is reserved for a later release.' : 'URI 是单向通道，只能投递命令、查不了课表；gRPC 需要原生客户端，留待后续版本接入。' }}</span>
+          <span class="setting-desc">{{ lang === 'en' ? 'gRPC needs a native client and is reserved for a later release.' : 'gRPC 需要原生客户端，留待后续版本接入。' }}</span>
         </div>
         <FluentSelect :model-value="settings.ccicTransport" :options="ccicTransportOptions" width="260px" @update:model-value="onCcicTransportChange" />
       </div>
@@ -447,7 +447,7 @@
           <div class="setting-row">
             <div class="setting-label-group">
               <span class="setting-label">{{ lang === 'en' ? 'Announce result on ClassIsland' : '抽取结束后在 ClassIsland 播报结果' }}</span>
-              <span class="setting-desc">{{ lang === 'en' ? 'Title lasts 2s, content 15s, always emphasized and topmost' : '标题「抽取结果」2 秒，正文 15 秒，固定置顶与强调' }}</span>
+              <span class="setting-desc">{{ lang === 'en' ? 'Title and content both show the result; title lasts 2s, content uses the duration below, always emphasized and topmost' : '标题与正文都显示抽取结果；标题 2 秒，正文时长见下方，固定置顶与强调' }}</span>
             </div>
             <FluentToggle :model-value="settings.ccicNotifyOnDraw" @update:model-value="update('ccicNotifyOnDraw', $event)" />
           </div>
@@ -1164,12 +1164,11 @@ function reconnectCcic() {
 const ccicTransportOptions = computed(() => [
   { value: 'auto', label: lang.value === 'en' ? 'Auto · WebSocket first' : '自动 · 优先 WebSocket', icon: 'fluent:arrow-sync-16-regular' },
   { value: 'ws', label: 'WebSocket', icon: 'fluent:plug-connected-16-regular' },
-  { value: 'uri', label: lang.value === 'en' ? 'URI · one-way, desktop only' : 'URI · 单向，仅桌面端', icon: 'fluent:link-16-regular' },
   { value: 'grpc', label: lang.value === 'en' ? 'gRPC · reserved, not wired yet' : 'gRPC · 预留，尚未接入', icon: 'fluent:server-16-regular' }
 ])
 
 function onCcicTransportChange(value) {
-  const mode = ['auto', 'ws', 'uri', 'grpc'].includes(value) ? value : 'auto'
+  const mode = ['auto', 'ws', 'grpc'].includes(value) ? value : 'auto'
   if (mode === 'grpc') {
     showBanner({
       message: lang.value === 'en'

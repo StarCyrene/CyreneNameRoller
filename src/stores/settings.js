@@ -152,6 +152,10 @@ export const useSettingsStore = defineStore('settings', () => {
         settings.value.autoStopDuration = normalizeAutoStopDuration(settings.value.autoStopDuration)
         settings.value.pointerDrawingSpeed = normalizePointerDrawingSpeed(settings.value.pointerDrawingSpeed)
         settings.value.pointerHideWorkerPointers = settings.value.pointerHideWorkerPointers === true
+        // 旧版本可能存过已移除的 URI 连接方式，统一回落到 WebSocket。
+        if (!['auto', 'ws', 'grpc'].includes(settings.value.ccicTransport)) {
+          settings.value.ccicTransport = 'ws'
+        }
         Object.assign(settings.value, normalizeTtsSettings(settings.value))
         darkMode.value = !!saved.darkMode
 

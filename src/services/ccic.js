@@ -2,8 +2,7 @@
 //
 // 通信策略：
 //   1. 先按 13093..13103 扫描 WebSocket 端口，握手确认 server === 'ccic'；
-//   2. 桌面端在 WebSocket 不可达时，用 creednrr:// 反向不行，改用 classisland:// 心跳试探并拉起 CI；
-//   3. PWA 只能用 WebSocket。
+//   2. 连接断开时按退避间隔自动重连。
 //
 // 协议细节见 CyreneClassIslandConnector/docs/协议规范.md。
 
@@ -16,16 +15,11 @@ const LESSON_POLL_INTERVAL = 60000
 
 const HANDSHAKE_TIMEOUT = 1200
 const REQUEST_TIMEOUT = 8000
-const URI_HEARTBEAT_INTERVAL = 25000
 
 export const CCIC_CLIENT_ID = CLIENT_ID
 
 function wsUrl(port) {
   return `ws://127.0.0.1:${port}/ccic`
-}
-
-function isTauriRuntime() {
-  return typeof window !== 'undefined' && !!window.__TAURI_INTERNALS__
 }
 
 export class CcicClient {
@@ -40,7 +34,6 @@ export class CcicClient {
     this.listeners = new Map()
     this.retryDelay = 1000
     this.retryTimer = null
-    this.uriTimer = null
     this.heartbeatTimer = null
     this.lessonTimer = null
     this.missedPings = 0
@@ -49,7 +42,7 @@ export class CcicClient {
     this.serverInfo = null
     // 用户在设置里手动指定的端口；0 表示自动探测。
     this.preferredPort = 0
-    // 连接方式：'auto' | 'ws' | 'uri'（URI 为单向通道，仅能投递命令与心跳）
+    // 连接方式：'auto' | 'ws'
     this.transport = 'auto'
   }
 
@@ -72,26 +65,13 @@ export class CcicClient {
     if (!this.stopped) return this.connected
     this.stopped = false
 
-    if (this.transport === 'uri') {
-      // URI 通道没有握手，也没有回执；这里只保证心跳线程在跑。
-      this.connected = true
-      this.port = 0
-      this.lastError = ''
-      this.emit('status', this.snapshot())
-      this.startUriHeartbeat()
-      void this.sendUriHeartbeat()
-      return true
-    }
-
     await this.connect()
-    this.startUriHeartbeat()
     return this.connected
   }
 
   stop() {
     this.stopped = true
     this.clearRetry()
-    this.clearUriHeartbeat()
     this.stopTimers()
     this.connected = false
     this.connecting = false
@@ -144,7 +124,7 @@ export class CcicClient {
   /** 设置连接方式。 */
   setTransport(mode) {
     const value = String(mode || 'auto')
-    this.transport = ['auto', 'ws', 'uri'].includes(value) ? value : 'auto'
+    this.transport = ['auto', 'ws'].includes(value) ? value : 'auto'
   }
 
   /** 设置首选端口（0 表示自动探测）。 */
@@ -354,36 +334,6 @@ export class CcicClient {
     return this.request('broadcast', { signal, source: CLIENT_ID })
   }
 
-  /**
-   * 通过 URI 单向投递一条通知。
-   * 注意：URI 没有回执，无法得知是否播放成功，也无法查询课程。
-   */
-  async notifyViaUri(payload) {
-    if (!isTauriRuntime()) {
-      return { accepted: false, reason: 'uri-needs-desktop' }
-    }
-
-    const query = new URLSearchParams({
-      from: CLIENT_ID,
-      title: String(payload?.title ?? ''),
-      titleDuration: String(payload?.titleDuration ?? 5),
-      content: String(payload?.content ?? ''),
-      contentDuration: String(payload?.contentDuration ?? 20),
-      speech: payload?.speech ? '1' : '0',
-      emphasize: payload?.emphasize ? '1' : '0',
-      topmost: payload?.topmost ? '1' : '0'
-    })
-
-    try {
-      await window.__TAURI_INTERNALS__.invoke('open_external', {
-        url: `classisland://plugins/ccic/notify?${query.toString()}`
-      })
-      return { accepted: true, via: 'uri' }
-    } catch (error) {
-      return { accepted: false, reason: error?.message || String(error) }
-    }
-  }
-
   scheduleRetry() {
     if (this.stopped || this.retryTimer) return
     const delay = this.retryDelay
@@ -399,23 +349,6 @@ export class CcicClient {
     if (this.retryTimer) {
       clearTimeout(this.retryTimer)
       this.retryTimer = null
-    }
-  }
-
-  // 桌面端专用：WebSocket 不可达时，用 URI 心跳尝试拉起 ClassIsland。
-  startUriHeartbeat() {
-    if (!isTauriRuntime() || this.uriTimer) return
-    this.uriTimer = setInterval(() => {
-      if (this.stopped) return
-      if (this.transport !== 'uri' && this.connected) return
-      void this.sendUriHeartbeat()
-    }, URI_HEARTBEAT_INTERVAL)
-  }
-
-  clearUriHeartbeat() {
-    if (this.uriTimer) {
-      clearInterval(this.uriTimer)
-      this.uriTimer = null
     }
   }
 
@@ -441,7 +374,7 @@ export class CcicClient {
   startLessonPolling() {
     if (this.lessonTimer) return
     this.lessonTimer = setInterval(() => {
-      if (!this.connected || this.transport === 'uri') return
+      if (!this.connected) return
       void this.refreshLesson()
     }, LESSON_POLL_INTERVAL)
   }
@@ -456,19 +389,6 @@ export class CcicClient {
       this.lessonTimer = null
     }
     this.missedPings = 0
-  }
-
-  async sendUriHeartbeat() {
-    if (!isTauriRuntime()) return false
-    const uri = `classisland://plugins/ccic/heartbeat?from=${CLIENT_ID}`
-    try {
-      const api = window.__TAURI_INTERNALS__
-      await api.invoke('open_external', { url: uri })
-      return true
-    } catch (error) {
-      console.warn('[ccic] URI 心跳失败:', error)
-      return false
-    }
   }
 }
 
